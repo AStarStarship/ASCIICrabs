@@ -68,9 +68,7 @@
 #undef _AWarn
 #undef _DWarn
 #undef _RWarn
-#undef _RReturn
 #undef _DReturn
-#undef _RReturn
 #undef _DReturnT
 #undef _DReturnPointerError
 #undef _DReturnCPointerError
@@ -79,6 +77,7 @@
 #undef _DReturnValue
 #undef _RReturnValue
 #undef _RCheckPointerCode
+#undef D_CHECK_PTR_RETURN
 #undef _DCheckPointerTReturn
 #undef _DCheckPointerTReturn2
 #undef _DCheckCPointerTReturn

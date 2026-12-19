@@ -29,7 +29,7 @@
 
 #define _Using16ByteTypes
 
-#define _BOLSize 4 //< Size of boolean in bytes.
+#define _BOLSize 1 //< Size of boolean in bytes (BOL is a bool typedef).
 
 // Last 128-bit custom type; to disable define as 19 (ASCII BOL).
 #define _ETEStop 19

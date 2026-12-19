@@ -99,6 +99,36 @@ static const IUB Digits00To99[100] = {
 
 const IUB* BinaryLUTDecimals() { return Digits00To99; }
 
+/* Packs the four ASCII digits of the value into one IUC in native byte order,
+most significant digit in the first byte.
+@param value The value in [0, 9999]. */
+constexpr IUC TQuadDigits(IUC value) {
+  IUC a = '0' + (value / 1000) % 10, b = '0' + (value / 100) % 10,
+      c = '0' + (value / 10) % 10, d = '0' + value % 10;
+#if _CPUEndian == _CPUEndianLittle
+  return a | (b << 8) | (c << 16) | (d << 24);
+#else
+  return d | (c << 8) | (b << 16) | (a << 24);
+#endif
+}
+
+/* Constant-initialized four-digit LUT, "0000" through "9999". This is 40 KB of
+static data, so it lives in a function-local static and is therefore emitted
+only for translation units that actually ask for the four-digit writer with
+TSPrintUnsigned<IU, CHS, true>. */
+struct TQuadDigitsTable {
+  IUC digits[10000];
+  constexpr TQuadDigitsTable() : digits() {
+    for (IUC i = 0; i < 10000; ++i) digits[i] = TQuadDigits(i);
+  }
+};
+
+/* Lookup table of packed ASCII quads for 0000, 0001, ..., 9999. */
+inline const IUC* BinaryLUTDecimals4() {
+  static const TQuadDigitsTable table;  //< Constant-initialized, no guard.
+  return table.digits;
+}
+
 // @todo This is not Puff and it should be. We really only want one that works
 // with one word. We also have to run on 16-bit systems so we have to provide
 // a lower memory cost overhead version of puff.
@@ -117,6 +147,7 @@ ISN STRLength(ISB value) {
 
 ISN STRLength(IUC value) {
   if ((value >> 16) == 0) return STRLength((IUB)value);
+  if (value < 100000) return 5;  //< [2^16, 10^5) is 5 digits.
   if (value < 1000000) return 6;
   if (value < 10000000) return 7;
   if (value < 100000000) return 8;
@@ -130,6 +161,7 @@ ISN STRLength(ISC value) {
 
 ISN STRLength(IUD value) {
   if ((value >> 32) == 0) return STRLength((IUC)value);
+  if (value < 10000000000ULL) return 10;  //< [2^32, 10^10) is 10 digits.
   if (value < 100000000000) return 11;
   if (value < 1000000000000) return 12;
   if (value < 10000000000000) return 13;
@@ -153,7 +185,7 @@ IUD TComputePow10(ISC e, ISC alpha, ISC gamma) {
   FPD pow_10 = 0.30102999566398114,  //< 1/lg(10)
       alpha_minus_e_plus_63 = static_cast<FPD>(ISD(alpha) - e + 63),
       ceiling = Ceiling(alpha_minus_e_plus_63 * pow_10);
-  return *TRef<IUD>(&pow_10);
+  return static_cast<IUD>(ceiling);
 }
 
 constexpr ISW CIEEE754LutElementCount() { return 87; }

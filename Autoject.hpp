@@ -3,8 +3,8 @@
 #ifndef _CrabsAutojectHPP
 #define _CrabsAutojectHPP
 #include "Autoject.h"
+#include "ROut.h"
 #include "Array.h"
-#include "Array.hpp"
 #include "Binary.hpp"
 #include "AType.hpp"
 #if _Seam >= _CrabsUniprinter
@@ -34,10 +34,10 @@ Please see the ASCII Data Specification for DRY documentation.
 /* A word-aligned array of Size_ elements of T on the progam stack. */
 template<ISW Size_ = ACPUCacheLineSize, typename T = IUA, typename ISZ = ISW,
          typename Class = Nil>
-class TBOF {
+class TBUF {
  public:
   /* Default destructor does nothing. */
-  TBOF() : words_() { *TRef<ISZ>(words_) = Size(); }
+  TBUF() : words_() { *TRef<ISZ>(words_) = Size(); }
 
   /* Returns the socket as a IUW*. */
   inline IUW* Words() { return words_; }
@@ -129,21 +129,21 @@ public:
   }
 
   /* Gets the initial RAMFactory for the program stack or heap. */
-  template<typename BOF>
+  template<typename BUF>
   static constexpr RAMFactory RamFactoryInit() {
-    return (sizeof(BOF) == 0) ? Heap : Stack;
+    return (sizeof(BUF) == 0) ? Heap : Stack;
   }
 
   /* Gets the RAMFactory to use upon construction. */
-  template<typename BOF>
+  template<typename BUF>
   inline RAMFactory Init() {
-    return RamFactoryInit<BOF>();
+    return RamFactoryInit<BUF>();
   }
 
   /* Gets the RAMFactory to use upon construction. */
-  template<typename BOF>
+  template<typename BUF>
   inline RAMFactory Init(RAMFactory factory) {
-    return (!factory) ? RamFactoryInit<BOF>() : factory;
+    return (!factory) ? RamFactoryInit<BUF>() : factory;
   }
 };
 
@@ -173,9 +173,9 @@ public:
   }
 
   /* Gets the initial RAMFactory for the program stack or heap. */
-  template<typename BOF>
+  template<typename BUF>
   static constexpr RAMFactory RamFactoryInit() {
-    return (sizeof(BOF) == 0) ? Heap : Stack;
+    return (sizeof(BUF) == 0) ? Heap : Stack;
   }
 
  public:
@@ -183,22 +183,31 @@ public:
   TObjectFactory() {}
 
   /* Gets the RAMFactory to use upon construction. */
-  template<typename BOF>
+  template<typename BUF>
   inline RAMFactory Init() {
-    return RamFactoryInit<BOF>();
+    return RamFactoryInit<BUF>();
   }
 
   /* Gets the RAMFactory to use upon construction. */
-  template<typename BOF>
+  template<typename BUF>
   inline RAMFactory Init(RAMFactory factory) {
-    return (!factory) ? RamFactoryInit<BOF>() : factory;
+    return (!factory) ? RamFactoryInit<BUF>() : factory;
   }
 };
 
-/* Deletes the given obj using the obj.factory. */
+/* Deletes the given obj using the obj.factory.
+Tombstones the size header to zero before freeing so that any stale pointer
+(or copied Autoject) that still reaches this memory sees an empty object
+instead of whatever the allocator leaves behind. This is the Fil-C
+free-singleton idea in miniature. */
 inline void Delete(Autoject& obj, IUW* origin = _NilP) {
   RAMFactory ram = obj.ram;
-  if (ram) ram(obj.origin, RAMFactoryDelete);
+  IUW* buffer = obj.origin;
+  // A single machine word is always inside the header: every ASCII header is
+  // at least one element wide and the object is dead here, so widening the
+  // store to a word cannot clobber live data.
+  if (buffer && !IsError(buffer)) *TRef<ISW>(buffer) = 0;
+  if (ram) ram(buffer, RAMFactoryDelete);
   obj.origin = origin;
 }
 inline RAMFactory RAMFactoryHeap(RAMFactory ram) {
@@ -312,25 +321,39 @@ inline BOL TAutojectCanGrow(Autoject& obj) {
 
 
 /* A templated auto-object that has an optional buffer on the program stack. */
-template<typename T, typename ISZ, typename BOF, 
+template<typename T, typename ISZ, typename BUF, 
          typename Class>
 class Autobuffer {
   Autoject ajt_;  //< Automatic Object.
-  BOF      bof_;  //< Optional buffer on the program stack.
+  BUF      bof_;  //< Optional buffer on the program stack.
 
  public:
 
-  /* Writes the size to the given word-aligned-down socket, making a new one if
-  required. */
+  /* Writes the size to the given word-aligned-down socket, allocating when the
+  request does not fit in the optional stack buffer.
+  The factory stored in the Autoject is chosen from where the memory actually
+  came from, never from the caller's argument: a buffer that stayed on the
+  program stack must never be freed with a heap factory (that is a delete[] of
+  a stack address). */
   inline IUW* Init(IUW* buffer, ISZ size, RAMFactory ram) {
     _DAssert(ram);
     _DAssert(size >= CSizeMin<ISZ>());
     ajt_.ram = ram;
-    if (IsError(buffer)) {
-      ISZ buffer_size = AlignUp(ISZ(size * sizeof(T) + sizeof(Class)));
-      buffer = ram(_NilP, buffer_size);
+    ISZ data_bytes = ISZ(size * sizeof(T) + sizeof(Class));
+    if (IsError(buffer) || size > ISZ(BUF::Size())) {
+      buffer = ram(_NilP, AlignUp(data_bytes));
+      if (IsError(buffer)) {
+        ajt_.origin = _NilP;
+        return _NilP;
+      }
+      ajt_.ram = RAMFactoryHeap(ram);  //< Now owned: free with the heap variant.
+    } else {
+      // The buffer stayed on the program stack, so it must never be freed:
+      // the Stack factory's free is a no-op. The caller's factory is only
+      // used for allocations, never to release a stack buffer.
+      ajt_.ram = TObjectFactory<ISZ>::Stack;
     }
-    _DArrayFill(buffer, size * sizeof(T) + sizeof(Class));
+    _DArrayFill(buffer, data_bytes);
     TSizeSet<ISZ>(buffer, size);
     ajt_.origin = buffer;
     return buffer;
@@ -339,7 +362,7 @@ class Autobuffer {
   /* Constructs. */
   Autobuffer() {
     Init(bof_.Words(), ISZ(bof_.Size()),
-         TObjectFactory<ISZ>().template Init<BOF>());
+         TObjectFactory<ISZ>().template Init<BUF>());
   }
 
   /* Creates a autoject with either statically or dynamically allocated
@@ -348,7 +371,7 @@ class Autobuffer {
   dynamic memory will be created. */
   Autobuffer(ISZ size, RAMFactory ram = _NilP) {
     Init(bof_.Words(), size,
-         TObjectFactory<ISZ>().template Init<BOF>(ram));
+         TObjectFactory<ISZ>().template Init<BUF>(ram));
   }
 
   /* Stores the origin and ram to the obj_. */
@@ -361,7 +384,7 @@ class Autobuffer {
   ~Autobuffer() { Delete(ajt_); }
 
   /* Gets the buffer_. */
-  inline BOF& Buffer() { return bof_; }
+  inline BUF& Buffer() { return bof_; }
 
   /* Returns the buffer_. */
   inline IUW* Origin() { return ajt_.origin; }

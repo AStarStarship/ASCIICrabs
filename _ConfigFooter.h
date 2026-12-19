@@ -235,7 +235,7 @@ typedef double FPR;
 // Forward-declared here to keep the config chain intact.
 namespace _ { class ISQ; class IUQ; }
 
-typedef IUD TMS;  //< Seconds-since-epoch timestamp (4,8 bytes).
+typedef ISD TMS;  //< Seconds-since-epoch timestamp, 64-bit signed.
 
 
 //< The Largest char, ASCII or Unicode.

@@ -130,7 +130,10 @@ ROut& ROut::Print(const CHC* item) {
 
 ROut& ROut::Print(ISC item) {
 #if _Seam <= _CrabsIToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
 #if _CPUSize == _CPU8Byte
   Print(ISD(item));
@@ -146,7 +149,10 @@ ROut& ROut::Print(ISC item) {
 
 ROut& ROut::Print(IUC item) {
 #if _Seam <= _CrabsIToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
 #if _CPUSize == _CPU8Byte
   Print((IUD)item);
@@ -162,7 +168,10 @@ ROut& ROut::Print(IUC item) {
 
 ROut& ROut::Print(ISD item) {
 #if _Seam <= _CrabsIToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
   enum { Size = 24 };
   CHA buffer[Size];
@@ -174,7 +183,10 @@ ROut& ROut::Print(ISD item) {
 
 ROut& ROut::Print(IUD item) {
 #if _Seam <= _CrabsIToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
   enum { Size = 24 };
   CHA buffer[Size];
@@ -186,10 +198,17 @@ ROut& ROut::Print(IUD item) {
 
 ROut& ROut::Print(FPC item) {
 #if _Seam <= _CrabsFToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
-  enum { Size = 16 };
+  // Ryu needs RyuFloatStringLengthMax bytes (nil included); a smaller socket
+  // makes TRyuF2S return _NilP without terminating, so Print() would scan
+  // past the buffer. buffer[0] = _NIL keeps the failure path safe.
+  enum { Size = RyuFloatStringLengthMax };
   CHA buffer[Size];
+  buffer[0] = _NIL;
   TSPrint<CHA>(buffer, Size, item);
   Print(buffer);
 #endif
@@ -198,10 +217,15 @@ ROut& ROut::Print(FPC item) {
 
 ROut& ROut::Print(FPD item) {
 #if _Seam <= _CrabsFToS
-  _ROut << item;
+  // No integer/float conversion module is compiled at this seam, so there is
+  // nothing to format. Emitting nothing is correct; recursing through
+  // operator<< would call this same Print and blow the stack.
+  (void)item;
 #else
-  enum { Size = 24 };
+  // 25 bytes for "-1.2345678901234567E-308" plus nil; see Print(FPC).
+  enum { Size = RyuDoubleStringLengthMax };
   CHA buffer[Size];
+  buffer[0] = _NIL;
   TSPrint<CHA>(buffer, Size, item);
   Print(buffer);
 #endif

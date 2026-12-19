@@ -9,8 +9,8 @@ Once a valid Expression has been received, a room may then **Evaluate** that exp
 ## Hyphenated Script Expression Example
 
 ```Crabs
-/* typedef IUA IUT;
-   static const IUT in_params[]  = { 1, kUI4, kUI8 },
+/* typedef DTB IUT;
+   static const DTB in_params[]  = { 1, _ISC, _ISD },
                        out_params[] = { 1, NILL, kNIL };
     static const Op kOp= { “Example-Function_with_hypens_and_underscores”,
                           rxHeader, txHeader,
@@ -37,27 +37,27 @@ Example-Function_with_hypens_and_underscores {
 
 ```C
 struct Op {
-    const char   * name;          //< Op name.
-    const IUT * in,               //< Input BSQ params or OpFirst.
-                 * out;           //< Output BSQ params or OpLast.
-    const char   * description;   //< Op description.
-    wchar_t        pop,           //< Index of the Pop Operation.
-                   close,         //< Index of the Close Operation.
-                   default_op;    //< Index of the Default Operation.
-    const char   * allowed_chars; //< String of allowed symbols in keys.
-    const Slot   * evaluation;    //< Evaluated expression Slot.
+    const CHR        * name;         //< Op name.
+    const DTB        * in,           //< Input BSQ params or OpFirst.
+                     * out;          //< Output BSQ params or OpLast.
+    const CHR        * description;  //< Op description.
+    CHR                pop,          //< Index of the Pop Operation.
+                       close,        //< Index of the Close Operation.
+                       default_op;   //< Index of the Default Operation.
+    const TBOut<ISC>* evaluation;    //< Evaluated expression Slot.
 };
 ```
+
 
 ### C++ Header Examples
 
 ```C++
-static const IUT rx_header_without_strings[] = { 2, kUI1, kSI2 },   
-                    rx_header_with_strings[]    = { 2, kUI1, kSTR, 32 },
+static const DTB rx_header_without_strings[] = { 2, _IUA, _ISB },   
+                    rx_header_with_strings[]    = { 2, _IUA, kSTR, 32 },
                     //< We need to specify the max string length.
-                    rx_header_with_array[]      = { 2, kUI1, Array (kUI1, 32) },
+                    rx_header_with_array[]      = { 2, _IUA, Array (_IUA, 32) },
                     //< We need to specify the exact number of bytes.
-                    tx_header_with_strings[]    = { 2, kUI1, kSTR };
+                    tx_header_with_strings[]    = { 2, _IUA, kSTR };
                     //< We don’t specify the max length for tx output.
 ```
 
@@ -72,8 +72,8 @@ const Op* Star (wchar_t index, Expression* crabs)  {
 
     if (index != 'A') return 0;  //< switch statements are normally use used.
 
-    static const unsigned int params[] = { 2, kADR, kUI4, kSTR, 32 },
-                              result[] = { 2, kUI4, kSTR };
+    static const unsigned int params[] = { 2, kADR, _ISC, kSTR, 32 },
+                              result[] = { 2, _ISC, kSTR };
     static const Operation OpExample= { “expression-name”,
                                          params, result,
                                          “Description”, 0 };
@@ -188,7 +188,10 @@ Each Room has a single **Interrupt Expression** in the index '/'. When an ESC in
 
 ### Device Controls 1-4
 
-Device Controls 1 through 4 are the ASCII DC1, DC2, DC3, and DC4 Operations. These Operations may be directly mapped the VK_SHIFT, VK_CONTROL, VK_ALT, and VK_PAUSE buttons on the keyboard. DC1, DC2, and DC3 may be used with momentary switch where that Device Control Operation is called when the button is pressed and depressed. DC4 is may be used with a momentary switch where the Device Control Operation is called when the button is pressed or depressed.
+Device Controls 1 through 4 are the four ASCII device-control codes: DC1 (0x11,
+historically XON), DC2 (0x12), DC3 (0x13, historically XOFF) and DC4 (0x14).
+They are device controls in this machine; the XON/XOFF flow-control reading is
+the terminal convention, not the protocol. These Operations may be directly mapped the VK_SHIFT, VK_CONTROL, VK_ALT, and VK_PAUSE buttons on the keyboard. DC1, DC2, and DC3 may be used with momentary switch where that Device Control Operation is called when the button is pressed and depressed. DC4 may be used with a momentary switch where the Device Control Operation is called both when the button is pressed and when it is released.
 
 #### DC1 - XON -VK_SHIFT
 

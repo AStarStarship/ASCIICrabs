@@ -58,6 +58,27 @@ static const CHA* Stack(const CHA* args) {
   _ATestBegin;
   _DROut(Headingf("TestStack"));
 
+  /* Memory-model regression (2026-12-10): AStack passed a byte count to the
+     Autobuffer, which stores an ELEMENT count and sizes the allocation as
+     elements * sizeof(T) + sizeof(header). So Total() returned bytes and every
+     allocation was 8x too large (and a request past the BUF overran it). */
+  _DROut(Headingf("Testing AStack memory model..."));
+  {
+    AStack<ISC, ISC, ISW, 8> stack(ISC(4));
+    _AAssert(stack.Total() == ISC(4));
+    _AAssert(stack.Count() == ISC(0));
+    _AAssert((stack.CBytes() == TStackBytes<ISC, ISC, ISW>(ISC(4))));
+    _AAssert((IUW(stack.Begin()) & (sizeof(ISC) - 1)) == 0);
+  }
+  {
+    // A request past the BUF must allocate instead of overrunning it.
+    AStack<ISC, ISC, ISW, 8> grown(ISC(1000));
+    _AAssert(grown.Total() == ISC(1000));
+    _AAssert(grown.Count() == ISC(0));
+    grown.Begin()[ISC(999)] = ISC(-5);
+    _AAssert(grown.Begin()[ISC(999)] == ISC(-5));
+  }
+
   // TestStack<ISC, ISA>(args); //< Illegal!
   TestStack<ISC, ISC>(args);
   TestStack<ISD, ISD>(args);

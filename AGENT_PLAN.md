@@ -1,6 +1,8 @@
-# ASCIICrabs AGENT_PLAN — Gaps found by the iGeek RL-gym work (2026-10-07)
+# ASCIICrabs AGENT_PLAN — Gaps + foundation-lock work for the iGeek RL-gym
 
-Status: PLAN / GAPS LOG. Owner: low-level engineer. Date: 2026-10-07.
+Status: PLAN / GAPS LOG. Owner: low-level engineer.
+- 2026-10-07: original gap log (Gap 1–5 below).
+- 2026-12-13: spec-reconciliation + code-hygiene rulings appended (final section).
 Source: building the iGeek AI-gym API (`~/AStarStarship/iGeek/`) on top of the
 latest ASCIICrabs no-stdlib C++23 type system. This file records the
 ASCIICrabs-layer functions/fixes that the iGeek RL-gym work is **blocked on or
@@ -130,3 +132,140 @@ output. After making the iGeek env/gym classes standalone (removing the
 `TRoom` base), the same probe compiles clean (exit 0) with zero warnings from
 the iGeek headers (the 10 warnings are all pre-existing upstream ASCIICrabs
 noise). Probe artifacts were removed after verification.
+
+## 2026-12-13 — iGeek gym foundation lock (spec reconciliation + code hygiene)
+
+Owner: low-level engineer. Source: audit of `_Spec/**` + the frontier rulings (Q1-Q7)
++ the iGeek 10-point shape/API checklist + 14 spec decisions. These are the
+ASCIICrabs-layer changes that make ASCIICrabs a stable, zero-copy, bit-reproducible
+foundation for iGeek v1.0. Two strictly separated doc/code stages, and the code stage
+is itself split by risk (2A zero-behavior, 2B type-value/ABI).
+
+### Preflight findings (read-only, verified this session — read before trusting any ruling)
+
+1. **EB is not a 1-bit flag in the live tree.** `ATypeEBBit0 = 12` but
+   `EBES = 3`, so `ATypeESBase = EBES << 12 = 0x3000` occupies **b13:b12**, while
+   `ATypeMDMask = 0x6000` occupies **b14:b13**. Bit 13 is claimed by both the MD field
+   and the ES base. The proposed zero-overlap layout
+   (`b15 CNS | b14:b13 MD | b12 EB | b11:b9 MT | b8:b7 SW | b6:b5 VT | b4:b0 POD`)
+   is therefore a **target, not a description of the code**. Reaching it means
+   `EBES 3 -> 1`, which moves `ATypeESBase` from `0x3000` to `0x1000` and changes every
+   ES code derived from it: `_STA`, `_STB`, `_STC` and the `_CNS_ST*` variants.
+   Consumers: `Stringf.hxx:980-1057`, `Stringf.hpp:600-606`, `AType.hxx:274-284,411-417`,
+   `_Seams/04.Uniprinter.hxx:275`. Note `ATypePack` (`AType.hxx:127-142`) never sets EB: it
+   ORs pod|vt<<5|sw<<7|mt<<9|mod<<13, i.e. the packed path already matches the target
+   layout. The collision exists only on the ES path, where `ATypeESBase` (0x3000) is OR-ed
+   into a type word and sets b13 on top of MD. That is a type-value change, not a doc fix —
+   Stage 2B.
+2. **`TATypePODs` is a char-tuple table** (`AType.hpp:509`), consumed only for display
+   (`Uniprinter.hpp:692-914`, `_Seams/04.Unprinter.hxx:275`). Renaming `"TMD"/"TME"`
+   and `"EPa".."EPl"` changes printed diagnostics, not type values; no string literal
+   of those names exists in ASCIICrabs, CrabsTK or iGeek.
+3. **`_Release.h` defines `_RReturn(value)` twice** in the same unconditional block:
+   line 112 `return;` and line 114 the `TestFunctionLine(...) return;` wrapper. The
+   second silently redefines the first (macro-redefinition diagnostic). `_Debug.h:141`
+   shows the intended body, so line 112 is the stale one to delete; do not delete 114.
+4. **`TMS`** is one typedef (`_ConfigFooter.h:238`, currently `IUD`) plus one comment in
+   `CrabsTK/_Seams/IPC/_Config.h:10`. No arithmetic call sites in the three repos, so
+   the blast radius is small, but unsigned -> signed is still a semantic change.
+5. **`AErrorYourMomUnderflow` / `AErrorYourMomOverflow`** are definitions only
+   (`_ConfigHeader.h:608,617`); `AErrorInvalidenquiry` is a definition only (589). No
+   call sites in the three repos.
+6. **`action_mask_` is `FPC` at every live site** (Gym, 12 worlds, seam tests). Locked
+   `FPC` for v1.0; 1-byte `IUA` mask compaction is a v1.1 optimization.
+
+### Locked rulings (apply across `_Spec/**`)
+
+1. **16-bit type word** — document the target layout
+   `b15 CNS | b14:b13 MD | b12 EB | b11:b9 MT (3b, 8 classes) | b8:b7 SW | b6:b5 VT | b4:b0 POD`
+   and state the live-tree caveat from preflight (1): current `EBES=3` makes EB a 2-bit
+   field overlapping MD's low bit. When EB==1 the low 12 bits are an Extended ID
+   (EM 0..511, ES 512..4095); MD and CNS stay intact. MD = NIL / PTR / PTI(CrabsIndex) /
+   CTX(UserDefined). Retire the 13-bit FPd/CHd/ISd void encoding and the 8192 bound.
+2. **POD naming**: slot 15 = SSD, slot 19 = SSE (retire TMD/TME). Slots 20..31 =
+   PCa..PCl (retire EPa..EPl; GWA..GWL = SCRIPT 2.0 / Reserved). Vector classes
+   VHT / ARY / SCK / MTX.
+3. **Timestamps fixed-width, never CPU-relative**: TMC = IUC (32b), TMS = ISD
+   (64b signed), SSD = IUD, SSE = IUE. Deprecate TMD/TME.
+4. **BSQ / framing**: BSQ type descriptor = fixed 16-bit DTB (little-endian), not 8-bit.
+   `RPCProtocol.md` section 1.2 `payload_length` = fixed 4-byte IUC, not VUC.
+5. **Integrity**: in-memory SPSC rings = 16-bit HashIUB (correct every "8-bit rolling
+   hash" claim); wire/disk (0xA7 frame, TRecord) = IEEE 802.3 CRC-32 only
+   (poly 0xEDB88320, init/xorout 0xFFFFFFFF, "123456789" -> 0xCBF43926). Delete CRC-16
+   and its broken 0xBF05 / 0x8408 vectors.
+6. **Automata**: `GroupAutomata.md` -> Reset Monoid. `A = A * B` is a deterministic
+   monoid action; Reset is a right-zero element, not an inverse.
+7. **ATypeEXSTotal = 52**: document as 40 misaligned-slot + 12 illegal-NIL combinations;
+   the 14 implemented ES codes (`_VSB.._CNS_PTR`) stay frozen; new extended types route
+   through EB==1 only.
+8. **v1.0 slab flag types**: `terminated_` / `truncated_` = 1-byte IUA (0/1), never
+   4-byte BOL. `action_mask_` = FPC [env_count][action_count] (see preflight 6).
+
+### Stage 1 — docs-only `_Spec/**` reconciliation (zero code edits)
+
+Batched so a context break cannot strand the tree half-edited:
+- **1A** ground truth: one canonical type table in `_Spec/Data/Types.md` generated from
+  `_ConfigHeader.h` + `AType.hpp`; author `_Spec/Data/Slabs.md`,
+  `_Spec/Crabs/EnvironmentManifest.md`, `_Spec/Protocol/Telemetry.md`, and update
+  `_Spec/Crabs/ConformanceTargets.md`; reconcile BSequences/Slots/Expressions/
+  GroupAutomata/ChineseRoomObjects.
+- **1B** math, tables and wire specs: ExtendedTypes, Numbers, Clock, Strings,
+  TypeAliases, MapTypes/*, the RPCProtocol scope split + verified CRC-32 appendix,
+  Encryption annex, QoS, CongestionControlTable.
+- **1C** peripheral docs + hygiene gate: Addressing/*, DNS, Overview/Terminology,
+  Protocol/README, empty stubs; front-matter `Status:` on every file; automated checks
+  (zero code files touched, canonical table matches the header, no broken relative
+  links, `Tools/ip_sweep.py` exit 0 on `_Spec/**` and on this file).
+
+### Stage 2A — zero-behavior hygiene (comments only)
+
+- `_ConfigHeader.h:298`: `_FPD` comment `15` -> `12`.
+- `_ConfigHeader.h:621-622`: swap the `AErrorParamErrorenous` / `AErrorParamInvalid`
+  comment numbers 34/35 (enum order is correct; only the comments are swapped).
+- `AType.hpp:629`: fix the duplicated `//< 4` comment (entry is index 8).
+- `_Release.h:112`: delete the stale `#define _RReturn(value) return;` (see preflight 3).
+
+### Stage 2B — type-value / ABI changes (do not land without full re-verification)
+
+Each item below changes a value or a symbol that other code can observe. Land only as
+one reviewed patch with a clean-first Release **and** Debug rebuild of ASCIICrabs plus
+iGeek, and re-run iGeek (305 PASS / 0 FAIL) and the per-world seam binary.
+
+- **EB width**: `EBES 3 -> 1` + recompute `ATypeESBase`; re-audit `_STA/_STB/_STC`,
+  the `_CNS_ST*` constants and every `TypeOf`/`Stringf` switch. If serialized ES codes
+  must not move, keep `EBES` and document the 2-bit EB + b13 overlap in `Types.md`
+  instead of "fixing" it.
+- `_ConfigFooter.h:238`: `TMS` `IUD -> ISD`; drop the stale "(4,8 bytes)" comment.
+- `AType.hpp:509`: `TATypePODs` labels `TMD/TME -> SSD/SSE`, `EPa..EPl -> PCa..PCl`
+  (display-only, but seam output strings change).
+- `_ConfigHeader.h`: `AErrorYourMomUnderflow/Overflow -> AErrorReserved23/31` with
+  enum indices 0..42 preserved; `AErrorInvalidenquiry` casing only if ABI-safe.
+
+### Status banners
+
+Mark aspirational specs `Status: Draft - Not Implemented in Core` (RPCProtocol.md,
+Encryption.md, ExtendedTypes.md, GenericHandshake.md, Addressing/*, DNS/*) and move
+`RPCProtocol.md` sections 12/13/15/19 + Encryption.md into a CrabsTK/Transport annex.
+
+### Relationship to prior gaps (2026-10-07)
+
+- Gap 1 (TRoom does not instantiate): now on the iGeek v1.0 quarantine list — TRoom
+  inheritance and TDoor/TWall/TRoom constructors are skeletons; Environments compose
+  (own) a Floor/TRoom and do not inherit. `CrabsReset()` is a stub.
+- Gap 2 (tensor): deferred to CrabsTK/iGeek (`Tensor.h` already lives in iGeek); not an
+  ASCIICrabs primitive under the "core is abstract" rule.
+- Gap 3 (RNG): resolved by `PRNGState` (one word, `PRNGSeed(s, base, 0) == base`
+  identity invariant); `<random>` / Mersenne Twister banned from stepping loops.
+- Gap 4 (bf16): still deferred, no blocker.
+- Gap 5 (ROut float `<<`): still open, separate from this lock (wide-char ROut CHB/CHC
+  is on the quarantine list).
+
+### Boundaries
+
+- No agent git writes. Read-only `git log` / `git grep` inspection only; exact commands
+  go to the Captain and master-agent.
+- No private research tokens, internal agent names or design-draft prose in tracked
+  files. This file is tracked and scanned — re-run `Tools/ip_sweep.py` on it after any
+  edit.
+- Seam IDs may be renumbered by the generator before v1.0; they become a versioned ABI at
+  the first public tag, and downstream ladders start above `max(CRABS*)`.

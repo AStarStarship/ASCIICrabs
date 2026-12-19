@@ -209,7 +209,7 @@ obj_.Factory () is nil then it will get replaced with the foo.
 #
 
 @code
-AString<> (TBOF<64>).Star ("Hello ") << "world!";
+AString<> (TBUF<64>).Star ("Hello ") << "world!";
 @endcode
 
 # Dynamic Allocated Strings
@@ -217,13 +217,13 @@ AString<> (TBOF<64>).Star ("Hello ") << "world!";
 Strings that use dynamic memory use the TC:
 
 @code
-AString<IUC, TBOF<64>> () << "Hello world!";
+AString<IUC, TBUF<64>> () << "Hello world!";
 @endcode
 */
 template<STR_A, ISZ TotalInit_ = ASTRCount,
-          typename BOF=TBOF<TotalInit_, T, ISZ, STR>>
+          typename BUF=TBUF<TotalInit_, T, ISZ, STR>>
 class AString {
-  AStack<SCK_P, TotalInit_, BOF> asck_;  //< AutoStack of T(s).
+  AStack<SCK_P, TotalInit_, BUF> asck_;  //< AutoStack of T(s).
 
  public:
   static constexpr DTB Type() {
@@ -232,112 +232,112 @@ class AString {
 
   /* Constructs a String that auto-grows from stack to heap.
   @param factory RAMFactory to call when the String overflows. */
-  AString() : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString() : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
   }
 
   /* Constructs a String and prints the given item. */
   AString(CHA item) : 
-      asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+      asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
   AString(const CHA* item) : 
-      asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+      asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
   AString(const CHB* item) : 
-    asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+    asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(CHC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(CHC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
   AString(const CHC* item) : 
-    asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+    asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(ISA item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(ISA item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(IUA item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(IUA item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(ISB item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(ISB item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(IUB item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(IUB item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(ISC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(ISC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(IUC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(IUC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(ISD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(ISD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(IUD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(IUD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(FPC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(FPC item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(FPD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(FPD item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(Hexf item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(Hexf item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
 
   /* Constructs a String and prints the given item. */
-  AString(Binaryf item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+  AString(Binaryf item) : asck_(TotalInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     Init();
     Print(item);
   }
@@ -405,11 +405,17 @@ class AString {
       STR* str_new = _NilP;
       RAMFactory ram = ajt.ram;
       _DAssert(ram);
+      // `total_new` must carry across iterations. Recomputing it from the
+      // original `total` every pass meant a failed print looped forever at the
+      // same size. Each abandoned attempt is freed before the next clone, and
+      // the old buffer is freed once the grown one is installed.
+      ISY total_new = total;
+      Autoject growth = { _NilP, ram };
       do {
         _DROut("\nPrint failed, attempting to auto-grow from " <<
           ((ram != RAMFactoryHeap(ram)) ? "stack-to-heap." : "heap-to-heap."));
-        Autoject growth = { _NilP, ram };
-        ISY total_new = AutojectGrowTotal(total);
+        Delete(growth);
+        total_new = AutojectGrowTotal(total_new);
         _DROut(" total_new:" << total_new);
         str_new = Clone(growth, element, total_new, 0, count);
         if (IsError(str_new)) {
@@ -426,6 +432,7 @@ class AString {
       } while (IsError(stop));
       count = ISZ(stop - begin) + 1;
       str_new->count = count;
+      Delete(ajt);                     //< Free the OLD buffer.
       ajt.ram = RAMFactoryHeap(ram);
       ajt.origin = TRef<IUW>(str_new);
     } else {
@@ -489,7 +496,7 @@ class AString {
   }
 
   /* Gets the obj of the Console obj. */
-  inline AStack<SCK_P, TotalInit_, BOF>& Stack() { return asck_; }
+  inline AStack<SCK_P, TotalInit_, BUF>& Stack() { return asck_; }
 
   /* Gets the obj of the Console obj. */
   inline Autoject& AJT() { return asck_.AJT(); }
@@ -531,157 +538,157 @@ class AString {
 
 }  //< namespace _
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj,
-    ::_::AString<STR_P, Size, BOF>& item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj,
+    ::_::AString<STR_P, Size, BUF>& item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, const CHA* item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, const CHA* item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, const CHB* item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, const CHB* item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, const CHC* item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, const CHC* item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, CHC item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, CHC item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, CHA item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, CHA item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, IUA item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, IUA item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ISB item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ISB item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, IUB item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, IUB item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ISC item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ISC item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, IUC item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, IUC item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ISD item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ISD item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, IUD item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, IUD item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, FPC item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, FPC item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, FPD item) {
-  ::_::AString<STR_P, Size, BOF>& result = obj.Print(item);
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, FPD item) {
+  ::_::AString<STR_P, Size, BUF>& result = obj.Print(item);
   return obj;
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Hexf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Hexf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Binaryf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Binaryf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Centerf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Centerf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Rightf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Rightf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Linef item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Linef item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-  ::_::AString<STR_P, Size, BOF>& obj, ::_::Repeatf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+  ::_::AString<STR_P, Size, BUF>& obj, ::_::Repeatf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Headingf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Headingf item) {
   return obj.Print(item);
 }
 
-template<STR_A, ISZ Size, typename BOF>
-inline ::_::AString<STR_P, Size, BOF>& operator<<(
-    ::_::AString<STR_P, Size, BOF>& obj, ::_::Charsf item) {
+template<STR_A, ISZ Size, typename BUF>
+inline ::_::AString<STR_P, Size, BUF>& operator<<(
+    ::_::AString<STR_P, Size, BUF>& obj, ::_::Charsf item) {
   return obj.Print(item);
 }
 

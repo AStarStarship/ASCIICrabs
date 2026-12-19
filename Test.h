@@ -105,6 +105,11 @@ BOL TestWarn(ISN line, const CHA* funciton, const CHA* file);
 @param args      The arguments. */
 const CHA* ArgsToString(ISN arg_count, CHA** args);
 
+/* Process-wide count of failed checks. TestFail/TestWarnFail increment it and
+SeamResult returns a failure exit code while it is non-zero. Warnings do not
+increment it, so TestWarn stays advisory. */
+inline ISC& TestFailures() { static ISC count = 0; return count; }
+
 /* Converts the result not being null into the proper OS return value for int
 main (). */
 ISN SeamResult(const CHA* result);

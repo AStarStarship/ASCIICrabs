@@ -290,10 +290,10 @@ ISZ TMapRemove(MAP* map, ISZ index) {
 CMapSizeBytes<MAP_P>(Size_)
 */
 template<MAP_A, ISZ Total_ = 16,
-          typename BOF = TBOF<Total_, TMapBuf<MAP_P>, ISZ, MAP>>
+          typename BUF = TBUF<Total_, TMapBuf<MAP_P>, ISZ, MAP>>
 class AMap {
   enum { BytesInit_ = Total_ * 32 };
-  AArray<IUA, ISZ, BytesInit_, BOF> array_;
+  AArray<IUA, ISZ, BytesInit_, BUF> array_;
 
  public:
   /* Constructs a Map with the given size.
@@ -384,7 +384,7 @@ class AMap {
   inline ROut& CPrint() { return PrintTo<ROut>(RefOut()); }
 
   /* Gets the aarray_. */
-  inline AArray<IUA, ISZ, BytesInit_, BOF>& AJT() { return array_; }
+  inline AArray<IUA, ISZ, BytesInit_, BUF>& AJT() { return array_; }
 
   /* Gets a pointer to the object at the origin of the aarray_. */
   inline MAP* This() { return TRef<MAP>(AJT().Origin()); }

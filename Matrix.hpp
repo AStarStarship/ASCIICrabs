@@ -608,10 +608,10 @@ ISW TMatrixArgMax(const T* x, ISW n) {
 }
 
 /* A homogeneous multi-dimensional array contiguous data types. */
-template<MTX_A, typename DIM = TDim<ISZ, IUY, 1>, typename BOF = Nil>
+template<MTX_A, typename DIM = TDim<ISZ, IUY, 1>, typename BUF = Nil>
 class AMatrix {
 
-  AArray<IUA, ISZ, DIM::CBytes, BOF> obj_;  //< An Auto-Array object.
+  AArray<IUA, ISZ, DIM::CBytes, BUF> obj_;  //< An Auto-Array object.
 
  public:
   /* Constructs an empty Matrix with 4 reserved dimensions and 64 elements. */
@@ -730,7 +730,7 @@ class AMatrix {
   inline T* Start() { return TMatrixStart<MTX_P>(This()); }
 
   /* Returns the Autoject-Array. */
-  inline AArray<IUA, ISZ, DIM::CBytes, BOF>& AJT_ARY() { return obj_; }
+  inline AArray<IUA, ISZ, DIM::CBytes, BUF>& AJT_ARY() { return obj_; }
 
   /* Returns the Autoject. */
   inline Autoject& AJT() { return obj_.AJT(); }
@@ -740,7 +740,7 @@ class AMatrix {
   }
 
   /* Returns the Auto-Array. */
-  inline AArray<IUA, ISZ, DIM::CBytes, BOF>& Array() { return obj_; }
+  inline AArray<IUA, ISZ, DIM::CBytes, BUF>& Array() { return obj_; }
 
   template<typename Printer = ROut>
   inline Printer& PrintTo(Printer& o) {

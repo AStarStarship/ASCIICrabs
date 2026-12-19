@@ -82,6 +82,23 @@
 
 #define _NilP nullptr
 
+/* Symbol export for the shared-library C ABI (Draft 7 §1.2). The IGK*
+   entry points are declared `_CrabsExport` so they stay visible from a
+   -fvisibility=hidden build or a Windows DLL. One spelling for every layer;
+   a project must not invent its own export macro. Define _CrabsBuildShared
+   when building the DLL, not when consuming it. */
+#ifndef _CrabsExport
+#if defined(_WIN32)
+#if defined(_CrabsBuildShared)
+#define _CrabsExport __declspec(dllexport)
+#else
+#define _CrabsExport __declspec(dllimport)
+#endif
+#else
+#define _CrabsExport __attribute__((visibility("default")))
+#endif
+#endif
+
 typedef char CHA;
 typedef char16_t CHB;
 typedef char32_t CHC;
@@ -192,7 +209,8 @@ enum {
 // The 8 ASCII Extended Blocks.
 enum AExtendedBlocks {
   EBCIX = 2,  //< Extended Block Crabs Index.
-  EBES = 3,  //< Extended Block Extended Standard Types.
+  EBES = 1,  //< Extended Block size in bits (b12); ATypeESBase = 0x1000.
+  ATypeEBMask = (1 << EBES) - 1,  //< EB field mask; MD (b14:b13) must not leak in.
   EBI1K = 4,  //< A block of 1-1024 bytes.
   EBI2K = 5,  //< A block of 1025-2048 bytes.
   EBRE6 = 6,  //< Reserved Extended Block 6.
@@ -278,7 +296,7 @@ enum {
   _IUC,       //< 09. 4-byte unsigned integer.
   _ISC,       //< 10. 4-byte signed integer.
   _CHC,       //< 11. 4-byte character.
-  _FPD,       //< 15. 8-byte floating-point number.
+  _FPD,       //< 12. 8-byte floating-point number.
   _IUD,       //< 13. 8-byte unsigned integer.
   _ISD,       //< 14. 8-byte signed integer.
   _SSD,       //< 15. 8-byte Subsecond Id UUID.
@@ -569,7 +587,7 @@ enum ASCIIError {
   AErrorInvalidBuffer,           //< Error 02: Invalid buffer.
   AErrorInvalidBounds,           //< Error 03: Invalid bounds.
   AErrorInvalidDoor,             //< Error 04: Invalid door.
-  AErrorInvalidenquiry,          //< Error 05: Invalid enquiry.
+  AErrorInvalidEnquiry,          //< Error 05: Invalid enquiry.
   AErrorInvalidHeader,           //< Error 06: Invalid header.
   AErrorInvalidHash,             //< Error 07: Invalid hash.
   AErrorInvalidIndex,            //< Error 08: Invalid index.
@@ -588,7 +606,7 @@ enum ASCIIError {
   AErrorStackUnderflow,          //< Error 20: Stack underflow.
   AErrorTextUnderflow,           //< Error 21: Text underflow.
   AErrorVarintUnderflow,         //< Error 22: Varint underflow.
-  AErrorYourMomUnderflow,        //< Error 23: Your mom underflow.
+  AErrorReserved23,        //< Error 23: Reserved.
 
   AErrorArrayOverflow,           //< Error 24: Array overflow.
   AErrorBufferOverflow,          //< Error 25: Buffer overflow.
@@ -597,12 +615,12 @@ enum ASCIIError {
   AErrorStackOverflow,           //< Error 28: Stack overflow.
   AErrorTextOverflow,            //< Error 29: Text overflow.
   AErrorVarintOverflow,          //< Error 30: Varint overflow.
-  AErrorYourMomOverflow,         //< Error 31: Your mom overflow.
+  AErrorReserved31,         //< Error 31: Reserved.
 
   AErrorParamPointer,            //< Error 32: Param is nil.
   AErrorParamIsErrorCode,        //< Error 33: Param is error code.
-  AErrorParamErrorenous,         //< Error 35: Param erroneous.
-  AErrorParamInvalid,            //< Error 34: Param is invalid.
+  AErrorParamErrorenous,         //< Error 34: Param erroneous.
+  AErrorParamInvalid,            //< Error 35: Param is invalid.
   AErrorReadOnly,                //< Error 36: Read only.
   AErrorWriteOnly,               //< Error 37: Write only.
   AErrorUnauthorized,            //< Error 38: Unauthorized.

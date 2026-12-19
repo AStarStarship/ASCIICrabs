@@ -170,6 +170,67 @@ static const CHA* Array(const CHA* args) {
   }
   _DROut(Headingf("TestArray"));
 
+  /* Memory-model regressions (2026-12-10):
+     - AArray(n) stores n ELEMENTS, not n bytes (it used to report 10 * n).
+     - Begin() is offset by sizeof(ARY); using sizeof(Class) (Nil, 1 byte)
+       put every access 7 bytes into the header.
+     - A stack BUF must never be handed to a heap factory (delete[] on stack).
+     - Growing past the BUF preserves data and zero-fills the new space.
+     - Out-of-bounds access is clamped instead of touching foreign memory. */
+  _DROut(Headingf("Testing AArray memory model..."));
+  {
+    AArray<ISC, ISC, 8> small(ISC(4));
+    _AAssert(small.Total() == ISC(4));
+    _AAssert((small.CBytes() == TArrayBytes<ISC, ISC>(ISC(4))));
+    ISC* begin = small.Begin();
+    _AAssert((IUW(begin) & (sizeof(ISC) - 1)) == 0);
+    for (ISC i = 0; i < small.Total(); ++i) small[i] = ISC(10 + i);
+    _AAssert(small[ISC(0)] == ISC(10));
+    _AAssert(small[ISC(3)] == ISC(13));
+    _AAssert(small.InBounds(ISC(0)));
+    _AAssert(small.InBounds(ISC(3)));
+    _AAssert(!small.InBounds(ISC(-1)));
+    _AAssert(!small.InBounds(small.Total()));
+    _AAssert(small.Contains(TRef<void>(small.Begin())));
+    _AAssert(!small.Contains(TRef<void>(small.Begin() + small.Total())));
+  }
+  {
+    // A stack BUF plus a heap factory used to be delete[]'d on destruction.
+    AArray<ISC, ISC, 8> stack_bof(ISC(4), ObjectFactoryHeap);
+    _AAssert(stack_bof.Total() == ISC(4));
+    stack_bof[ISC(0)] = ISC(7);
+    _AAssert(stack_bof[ISC(0)] == ISC(7));
+  }
+  {
+    // Grow past the BUF: data must survive and the new space must be zeroed.
+    AArray<ISC, ISC, 8> grow(ISC(4));
+    for (ISC i = 0; i < grow.Total(); ++i) grow[i] = ISC(100 + i);
+    TArray<ISC, ISC>* grown = grow.Resize(ISC(256));
+    _AAssert(grown != _NilP);
+    _AAssert(grow.Total() == ISC(256));
+    _AAssert(grow[ISC(0)] == ISC(100));
+    _AAssert(grow[ISC(3)] == ISC(103));
+    _AAssert(grow[ISC(255)] == ISC(0));
+    grow[ISC(255)] = ISC(-7);
+    _AAssert(grow[ISC(255)] == ISC(-7));
+    grow.Resize(ISC(4));  // Capacity only grows; shrink is a no-op.
+    _AAssert(grow.Total() == ISC(256));
+  }
+#if _Seam >= _CrabsRelease
+  {
+    // Release builds have _DAssert compiled out, so the clamp is observable.
+    AArray<ISC, ISC, 8> bad(ISC(4));
+    for (ISC i = 0; i < bad.Total(); ++i) bad[i] = ISC(i);
+    _AAssert(bad.Get(ISC(-1)) == ISC(0));
+    _AAssert(bad.Get(bad.Total()) == ISC(0));
+    ISC read_oob = bad[bad.Total()];
+    _AAssert(read_oob == ISC(0));
+    bad[bad.Total()] = ISC(999);      // Must hit the sink, not the stack.
+    _AAssert(bad[ISC(0)] == ISC(0));
+    _AAssert(bad[ISC(3)] == ISC(3));
+  }
+#endif
+
   // TestArray<ISC, ISD>(args); is illegal
   TestArray<ISC, ISC>(args);
   TestArray<ISD, ISD>(args);

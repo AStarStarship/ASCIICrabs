@@ -2,6 +2,7 @@
 #include "_Undef.h"
 //
 #include "Test.h"
+#include "ROut.h"
 // @todo Add O_ macros for optional tests.
 #define _D(code) code
 #define _R(code)
@@ -20,10 +21,10 @@
 #define _DROutError(message)\
   ::_::RefOut() << "\nERROR: " << message << '.';\
   ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__)
-#define _DROutBSQ(item) ::_::TBSeqPrint<::_::ROut>(::RefOut(), item)
-#define _DROutBIn(item) ::_::TBInPrint<::_::ROut>(::RefOut(), item)
-#define _DROutBOut(item) ::_::TBOutPrint<::_::ROut>(::RefOut(), item)
-#define _DROutOBJ(obj) obj.template PrintTo<::_::ROut>(::RefOut())
+#define _DROutBSQ(item) ::_::TBSeqPrint<::_::ROut>(::_::RefOut(), item)
+#define _DROutBIn(item) ::_::TBInPrint<::_::ROut>(::_::RefOut(), item)
+#define _DROutBOut(item) ::_::TBOutPrint<::_::ROut>(::_::RefOut(), item)
+#define _DROutOBJ(obj) obj.template PrintTo<::_::ROut>(::_::RefOut())
 #define _DROutFunction ::_::ROut("\n", __FUNCTION__)
 #define _DROutFunctionLine \
   ::_::ROut().NL();          \
@@ -39,16 +40,16 @@
 #define _DROutMatrix(item) \
   ::_::TMatrixPrint<::_::ROut, T, ISZ>(::_::RefOut(), item)
 #define _DROutList(item) \
-  ::_::TListPrint<::_::ROut, ISZ, ISY, DT>(::RefOut(), item)
+  ::_::TListPrint<::_::ROut, ISZ, ISY, DT>(::_::RefOut(), item)
 #define _DROutLoom(item) \
-  ::_::TLoomPrint<::_::ROut, CHS, CHT, ISZ, ISY>(::RefOut(), item)
+  ::_::TLoomPrint<::_::ROut, CHS, CHT, ISZ, ISY>(::_::RefOut(), item)
 #define _DROutBook(item) \
-  ::_::TBookPrint<::_::ROut, CHS, CHT, ISZ, ISY, DT>(::RefOut(), item)
-#define _DROutMap(item) ::_::TMapPrint<::_::ROut, D, ISZ>(::RefOut(), item)
+  ::_::TBookPrint<::_::ROut, CHS, CHT, ISZ, ISY, DT>(::_::RefOut(), item)
+#define _DROutMap(item) ::_::TMapPrint<::_::ROut, D, ISZ>(::_::RefOut(), item)
 #define _DROutDic(item) \
-  ::_::TDicPrint<::_::ROut, CHS, CHT, ISZ, ISY, DT, HSH>(::RefOut(), item)
+  ::_::TDicPrint<::_::ROut, CHS, CHT, ISZ, ISY, DT, HSH>(::_::RefOut(), item)
 #define _DROutTable(item) \
-  TTablePrint<::_::ROut, CHS, CHT, ISZ, ISY, HSH>(::RefOut(), item)
+  TTablePrint<::_::ROut, CHS, CHT, ISZ, ISY, HSH>(::_::RefOut(), item)
 #define _DArraySave(origin, end_or_size) \
   Socket socket_to_print(origin, end_or_size)
 #define _DArrayFillC(origin, end_or_size, c) \
@@ -61,25 +62,25 @@
 #define _DCheck(condition, what) \
   if (::_::Test(condition)) { ::_::RefOut() << "PASS " << what << '\n'; } \
   else { ::_::RefOut() << "FAIL " << what << '\n'; \
-    ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); }
+    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); }
 #define _DCheckClose(a, b, eps, what) \
   do { FPC _d = (FPC)(a) - (FPC)(b); if (_d < 0) _d = -_d; \
     if (::_::Test(_d < (FPC)(eps))) { ::_::RefOut() << "PASS " << what << '\n'; } \
     else { ::_::RefOut() << "FAIL " << what << " (" << (a) << " vs " << (b) << ")\n"; \
-      ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); } } while (0)
+      ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); } } while (0)
 #define _DCheckString(a, b, what) \
   if (::_::TSEquals(a, b) != _NilP) { ::_::RefOut() << "PASS " << what << '\n'; } \
   else { ::_::RefOut() << "FAIL " << what << " (\"" << (a) << "\" vs \"" << (b) << "\")\n"; \
-    ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); }
+    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); }
 #define _DCheckPointer(pointer, what) \
   if (!IsError(pointer)) { ::_::RefOut() << "PASS " << what << '\n'; } \
   else { ::_::RefOut() << "FAIL " << what << " (nil/error pointer)\n"; \
-    ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); }
+    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); }
 #define _DCheckRange(a, lo, hi, what) \
   do { FPC _v = (FPC)(a); \
     if (::_::Test(_v >= (FPC)(lo) && _v <= (FPC)(hi))) { ::_::RefOut() << "PASS " << what << '\n'; } \
     else { ::_::RefOut() << "FAIL " << what << " (" << (a) << " not in [" << (lo) << "," << (hi) << "])\n"; \
-      ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); } } while (0)
+      ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); } } while (0)
 #define _ACompare(a, b)                              \
   if (!::_::TestEq(a, b)) {                            \
     ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); \
@@ -138,11 +139,8 @@
 #define _DWarn(condition) \
   if (!condition) ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__)
 #define _RWarn(condition)
-#define _RReturn {\
-  ::_::TestFunctionLine(__LINE__, __FUNCTION__, __FILE__); return; }
 #define _DReturn {\
   ::_::TestFunctionLine(__LINE__, __FUNCTION__, __FILE__); return; }
-#define _RReturn(value)
 #define _DReturnT(type, error) { \
   ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__); \
   ::_::RefOut() << "\n\nERROR " << error << ": " << \
@@ -194,6 +192,11 @@
     ::_::RefOut() << "\n\nERROR " << IUW(ref12) << ": " <<\
       TAErrors<CHR, ISW>(ISW(ref12));\
     return type(IUW(ref12));\
+  }
+#define D_CHECK_PTR_RETURN(pointer)\
+  if(IUW(pointer) < IUW(AErrorTotal)) {\
+    ::_::TestFunctionLine(__LINE__, __FUNCTION__, __FILE__);\
+    return pointer;\
   }
 #define _DCheckCPointerTReturn(type, pointer)\
   if(IUW(pointer) < AErrorTotal) {\

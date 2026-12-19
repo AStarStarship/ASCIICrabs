@@ -129,9 +129,14 @@ seams:
     file: 22.Script.hxx
     label: "Testing Script..."
 
+  - name: _CrabsPassword
+    module: Crabs
+    file: 23.Password.hxx
+    label: "Testing Password..."
+
   - name: _CrabsRelease
     module: Crabs
-    file: 23.Release.hxx
+    file: 24.Release.hxx
     label: "Release: runs the Release Seams testsWe'r..."
 
 # ---------------------------------------------------------------------------

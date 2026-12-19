@@ -555,7 +555,12 @@ BOL TTableGrow(Autoject& obj) {
   auto destination = TRef<TBL>(origin_new);
   TTableInit<TBL_P>(destination, ISY(total_new));
   TTableAppend<TBL_P>(destination, source);
+  // The old buffer used to be abandoned AND the factory was left
+  // non-owning, so every grow leaked its predecessor for good.
+  Autoject previous = { obj.origin, obj.ram };
   obj.origin = origin_new;
+  obj.ram = RAMFactoryHeap(obj.ram);
+  Delete(previous);
   _DROut("\n\nFinished growing. :-)\n\n");
   _DROutTable(TRef<TBL>(obj.origin));
   return true;
@@ -807,9 +812,9 @@ ISY TTableRemove(TBL* table, const CHS* key) {
 
 /* An ASCII Table Autoject. */
 template<TBL_A, ISY Total_ = 32, 
-  typename BOF = TBOF<CTableSize<TBL_P, Total_>(), ISA, ISZ, TBL>>
+  typename BUF = TBUF<CTableSize<TBL_P, Total_>(), ISA, ISZ, TBL>>
 class ATable {
-  AArray<CHS, ISZ, Total_ * 32, BOF> obj_;  //< Auto-Array of CHS.
+  AArray<CHS, ISZ, Total_ * 32, BUF> obj_;  //< Auto-Array of CHS.
  public:
   /* Constructs a Table. */
   ATable() {
@@ -857,7 +862,7 @@ class ATable {
   inline Autoject AJT() { return obj_.AJT(); }
 
   /* Gets the Auto-Array.
-  inline AArray<IUA, ISZ, BOF>& AJT_ARY() { return obj_; } */
+  inline AArray<IUA, ISZ, BUF>& AJT_ARY() { return obj_; } */
 
 #if _LargestSTR
   template<typename Printer>

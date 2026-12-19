@@ -3,6 +3,7 @@
 #ifndef _CrabsPuffHPP
 #define _CrabsPuffHPP
 #include "Puff.h"
+#include "ROut.h"
 #include "Ryu.hpp"  //< TRyuF2S/TRyuD2S shortest round-trip float print.
 #if _Seam >= _CrabsIToS
 #include "Binary.hpp"
@@ -113,10 +114,13 @@ template<typename CHS = CHR>
 CHS* TSPrint8Decimals(CHS* cursor, IUC value, const IUB* lut) {
   _DROut("\n    Printing 8 decimals:");
   _DROut(value);
-  IUB pow_10_ui2 = 10000, digits6and5 = IUB(value / pow_10_ui2),
+  // Widen to 32-bit: with IUB (uint16_t) intermediates GCC emits
+  // `shr dx,2` + `movzx edx,dx` partial-register sequences that cost a merge
+  // stall per step and made this core 3.3x slower than the same maths in IUC.
+  IUC pow_10_ui2 = 10000, digits6and5 = value / pow_10_ui2,
     digits2and1 = value - pow_10_ui2 * digits6and5;
   pow_10_ui2 = 100;
-  IUB digits8and7 = digits6and5 / pow_10_ui2,
+  IUC digits8and7 = digits6and5 / pow_10_ui2,
     digits4and3 = digits2and1 / pow_10_ui2;
   digits6and5 -= pow_10_ui2 * digits8and7;
   digits2and1 -= pow_10_ui2 * digits4and3;
@@ -132,300 +136,297 @@ CHS* TSPrint8Decimals(CHS* cursor, IUC value, const IUB* lut) {
   return cursor + increment;
 }
 
-template<typename CHS = CHR>
-inline void TSPrint8or16Decimals(CHS* cursor, IUC lsd, const IUB* lut,
-  IUC middle_sd, IUC delta) {
-  if (delta == 8) {
-    _DROut("\n    Printing less than 17 decimals:");
-    TSPrint8Decimals<CHS>(cursor, lsd, lut);
-  }
-  else {
-    _DROut("\n    Printing more than 16 decimals:");
-    cursor = TSPrint8Decimals<CHS>(cursor, middle_sd, lut);
-    TSPrint8Decimals<CHS>(cursor, lsd, lut);
-  }
-}
-
 inline IUC ToIUC(IUC value) { return value; }
 inline IUC ToIUC(IUD value) { return IUC(value); }
 
-/* Prints the give value to the given socket as a Unicode string.
-@return Nil upon socket overflow and a pointer to the nil-term CHS upon
-success.
-@param cursor The beginning of the socket.
-@param stop    The stop address of the socket. */
-template<typename IU = IUW, typename CHS = CHR>
-CHS* TSPrintUnsigned(CHS* cursor, CHS* stop, IU value) {
-  BEGIN_ITOS_ALGORITHM;
+/* Gets the greatest number of characters, digits and the nil, an IU can print.
+A caller that can spare this many characters gets the branch-free fast path. */
+template<typename IU>
+constexpr ISN TUIntCharsMax() {
+  return sizeof(IU) == 1   ? 4
+         : sizeof(IU) == 2 ? 6
+         : sizeof(IU) == 4 ? 11
+                           : 21;
+}
 
-  if (IsErrorSocket(cursor, stop)) return _NilP;
+/* Keeps the undersized-socket path out of line so that the stack buffer it
+needs cannot force a stack canary and frame setup onto the fast path. */
+#if defined(USING_GCC)
+#define _PuffNoInline __attribute__((noinline, cold))
+#elif defined(USING_VISUAL_CPP_X64)
+#define _PuffNoInline __declspec(noinline)
+#else
+#define _PuffNoInline
+#endif
 
-  CHS* nil_ref;
-  IUB pow_10_ui2, delta = 0;
-  IUC pow_10_ui4;
+/* Prints four decimals from the four-digit LUT.
+@warning This function DOES NOT do any error checking! */
+template<typename CHS = CHR>
+inline CHS* TSPrint4Decimals(CHS* cursor, IUC value, const IUC* lut) {
+  // The LUT packs its first character into the native first byte, so write
+  // code units instead of an IUC through a possibly unaligned cursor.
+  IUC quad = lut[value];
+#if _CPUEndian == _CPUEndianLittle
+  cursor[0] = CHS(IUA(quad));
+  cursor[1] = CHS(quad >> 8);
+  cursor[2] = CHS(quad >> 16);
+  cursor[3] = CHS(quad >> 24);
+#else
+  cursor[0] = CHS(quad >> 24);
+  cursor[1] = CHS(quad >> 16);
+  cursor[2] = CHS(quad >> 8);
+  cursor[3] = CHS(IUA(quad));
+#endif
+  return cursor + 4;
+}
+
+/* Prints exactly eight zero-padded decimals with two four-digit lookups.
+@warning This function DOES NOT do any error checking! */
+template<typename CHS = CHR>
+inline CHS* TSPrint8Decimals4(CHS* cursor, IUC value, const IUC* lut) {
+  IUC digits8to5 = value / 10000, digits4to1 = value - 10000 * digits8to5;
+  TSPrint4Decimals<CHS>(cursor, digits8to5, lut);
+  return TSPrint4Decimals<CHS>(cursor + 4, digits4to1, lut);
+}
+
+/* Prints one to eight digits of a value below 10^8.
+@return The address past the last digit written.
+@warning This function DOES NOT do any error checking! */
+template<typename CHS = CHR>
+inline CHS* TSPrintUpTo8Digits(CHS* cursor, IUC value, const IUB* lut) {
+  if (value < 10) {
+    *cursor = CHS('0' + value);
+    return cursor + 1;
+  }
+  if (value < 100) {
+    SPrintCharPair(cursor, lut[value]);
+    return cursor + 2;
+  }
+  if ((value >> 10) == 0) {  //< [100, 1023]
+    if (value >= 1000) {     //< [1000, 1023]
+      SPrintCharPair(cursor, lut[10]);
+      SPrintCharPair(cursor + 2, lut[value - 1000]);
+      return cursor + 4;
+    }
+    IUC msd = value / 100;
+    *cursor = CHS('0' + msd);
+    SPrintCharPair(cursor + 1, lut[value - msd * 100]);
+    return cursor + 3;
+  }
+  if ((value >> 14) == 0) {  //< [1024, 16383]
+    if (value >= 10000) {    //< [10000, 16383]
+      *cursor++ = '1';
+      value -= 10000;
+    }
+    IUC msd = value / 100;
+    SPrintCharPair(cursor, lut[msd]);
+    SPrintCharPair(cursor + 2, lut[value - msd * 100]);
+    return cursor + 4;
+  }
+  if ((value >> 17) == 0) {  //< [16384, 131071]
+    if (value >= 100000) goto Print6Digits;
+    IUC msd = value / 10000, lsd = value - msd * 10000, mid = lsd / 100;
+    *cursor = CHS('0' + msd);
+    SPrintCharPair(cursor + 1, lut[mid]);
+    SPrintCharPair(cursor + 3, lut[lsd - mid * 100]);
+    return cursor + 5;
+  }
+  if ((value >> 20) == 0) {  //< [131072, 1048575]
+  Print6Digits:              //< [0, 999999] plus the leading digit above
+    if (value >= 1000000) {  //< [1000000, 1048575]
+      *cursor++ = '1';
+      value -= 1000000;
+    }
+    IUC msd = value / 10000, lsd = value - msd * 10000, mid = lsd / 100;
+    SPrintCharPair(cursor, lut[msd]);
+    SPrintCharPair(cursor + 2, lut[mid]);
+    SPrintCharPair(cursor + 4, lut[lsd - mid * 100]);
+    return cursor + 6;
+  }
+  if (value >= 10000000) return TSPrint8Decimals<CHS>(cursor, value, lut);
+  IUC digits7and6 = value / 10000, digits5to1 = value - digits7and6 * 10000,
+      digit7 = digits7and6 / 100, digits6and5 = digits7and6 - digit7 * 100,
+      digits4and3 = digits5to1 / 100;
+  *cursor = CHS('0' + digit7);
+  SPrintCharPair(cursor + 1, lut[digits6and5]);
+  SPrintCharPair(cursor + 3, lut[digits4and3]);
+  SPrintCharPair(cursor + 5, lut[digits5to1 - digits4and3 * 100]);
+  return cursor + 7;
+}
+
+/* Prints one to eight digits of a value below 10^8 with the four-digit LUT.
+@return The address past the last digit written.
+@warning This function DOES NOT do any error checking! */
+template<typename CHS = CHR>
+inline CHS* TSPrintUpTo8Digits4(CHS* cursor, IUC value, const IUB* lut,
+  const IUC* lut4) {
+  if (value < 10) {
+    *cursor = CHS('0' + value);
+    return cursor + 1;
+  }
+  if (value < 100) {
+    SPrintCharPair(cursor, lut[value]);
+    return cursor + 2;
+  }
+  if (value < 1000) {
+    IUC msd = value / 100;
+    *cursor = CHS('0' + msd);
+    SPrintCharPair(cursor + 1, lut[value - msd * 100]);
+    return cursor + 3;
+  }
+  if (value < 10000) return TSPrint4Decimals<CHS>(cursor, value, lut4);
+  IUC digits8to5 = value / 10000, digits4to1 = value - digits8to5 * 10000;
+  CHS* cursor_end;
+  if (digits8to5 < 10) {
+    *cursor = CHS('0' + digits8to5);
+    cursor_end = cursor + 1;
+  }
+  else if (digits8to5 < 100) {
+    SPrintCharPair(cursor, lut[digits8to5]);
+    cursor_end = cursor + 2;
+  }
+  else if (digits8to5 < 1000) {
+    IUC msd = digits8to5 / 100;
+    *cursor = CHS('0' + msd);
+    SPrintCharPair(cursor + 1, lut[digits8to5 - msd * 100]);
+    cursor_end = cursor + 3;
+  }
+  else cursor_end = TSPrint4Decimals<CHS>(cursor, digits8to5, lut4);
+  return TSPrint4Decimals<CHS>(cursor_end, digits4to1, lut4);
+}
+
+/* Prints the value in as few digits as it needs, with no socket checking.
+@param cursor A socket with at least TUIntCharsMax<IU>() free characters.
+@return The nil terminator that was written.
+@warning This function DOES NOT do any error checking! */
+template<typename IU = IUW, typename CHS = CHR, bool Use4 = false>
+CHS* TSPrintUnsignedUnchecked(CHS* cursor, IU value) {
+  static_assert(sizeof(IU) <= 8, "Puff prints at most 64-bit integers.");
   const IUB* lut = BinaryLUTDecimals();
 
-  // The best way to understand how the numbers are getting converted is that
-  // numbers get broken up into up to 8 pairs of 100, in each pair of 10000
-  // there will be a Most Significant Decimal (MSD) pair and a Least
-  // Significant Decimal (LSD) pair. The digits2and1 and digits6and5 will
-  // always be the LSD and digits4and3 and digits8and7 will always be the MSD.
-
-  if (value < 10) {
-    _DROut("\n    Range:[0, 9] length:1 ");
-  Print1:
-    nil_ref = cursor + delta + 1;
-    if (nil_ref >= stop) return _NilP;
-    TSPrintDecimal<CHS>(cursor, CHS(value));
-    return TSPrintNil<CHS>(cursor + delta + 1);
-  }
-  else if (value < 100) {
-  Print2:
-    _DROut("\n    Range:[10, 99] length:2 ");
-    nil_ref = cursor + delta + 2;
-    if (cursor + delta + 2 >= stop) return _NilP;
-    SPrintCharPair(cursor, lut[value]);
-    return TSPrintNil<CHS>(cursor + delta + 2);
-  }
-  else {
-    if ((value >> 10) == 0) {
-      pow_10_ui2 = 1000;
-      if (value >= pow_10_ui2) {
-      Print4B:
-        _DROut("\n    Range:[1000, 1023] length:4");
-        nil_ref = cursor + delta + 4;
-        if (nil_ref >= stop) return _NilP;
-        IUB digits2and1 = IUB(value - pow_10_ui2);
-#if _CPUEndian == _CPUEndianLittle
-        cursor[0] = '1';
-        cursor[1] = '0';
-#else
-        cursor[0] = '0';
-        cursor[1] = '1';
-#endif
-        SPrintCharPair(cursor + 2, lut[digits2and1]);
-        return TSPrintNil<CHS>(nil_ref);
-      }
-    Print3:
-      _DROut("\n    Range:[100, 999] length:3");
-      nil_ref = cursor + delta + 3;
-      if (nil_ref >= stop) return _NilP;
-      IUB digits2and1 = IUB(value), pow_10_ui2 = 100;
-      CHS digit = (CHS)(digits2and1 / pow_10_ui2);
-      digits2and1 -= IUB(digit) * pow_10_ui2;
-      TSPrintDecimal<CHS>(cursor, digit);
-      SPrintCharPair(cursor + 1, lut[digits2and1]);
-      return TSPrintNil<CHS>(nil_ref);
-    }
-    else if ((value >> 14) == 0) {
-      pow_10_ui2 = 10000;
-      if (value >= pow_10_ui2) {
-      Print5B:
-        _DROut("\n    Range:[10000, 16383] length:5");
-        nil_ref = cursor + delta + 5;
-        if (nil_ref >= stop) return _NilP;
-        cursor = TSPrintChar<CHS>(cursor, '1');
-        value -= pow_10_ui2;
-      }
-      else {
-      Print4:
-        _DROut("\n    Range:[1024, 9999] length:4");
-        nil_ref = cursor + delta + 4;
-        if (nil_ref >= stop) return _NilP;
-        TSPrintNil<CHS>(nil_ref);
-      }
-      pow_10_ui2 = 100;
-      IUB digits2and1 = IUB(value),
-          digits4and3 = digits2and1 / pow_10_ui2;
-      digits2and1 -= digits4and3 * pow_10_ui2;
-      SPrintCharPair(cursor, lut[digits4and3]);
-      SPrintCharPair(cursor + 2, lut[digits2and1]);
-      return TSPrintNil<CHS>(nil_ref);
-    }
-    else if ((value >> 17) == 0) {
-      if (value >= 100000) {
-      Print6B:
-        _DROut("\n    Range:[65536, 131071] length:6");
-        goto Print6;
-      }
-    Print5:
-      _DROut("\n    Range:[10000, 65535] length:5");
-      nil_ref = cursor + delta + 5;
-      if (nil_ref >= stop) return _NilP;
-      IUC value_ui4 = ToIUC(value);
-      pow_10_ui2 = 10000;
-      CHS digit6 = IUA(value_ui4 / pow_10_ui2);
-      value_ui4 -= pow_10_ui2 * digit6;
-      cursor = TSPrintChar<CHS>(cursor, '0' + digit6);
-      pow_10_ui2 = 100;
-      IUB digits4and3 = IUB(value_ui4) / pow_10_ui2,
-        digits2and1 = IUB(value_ui4 - digits4and3 * pow_10_ui2);
-      SPrintCharPair(cursor, lut[digits4and3]);
-      SPrintCharPair(cursor + 2, lut[digits2and1]);
-      return TSPrintNil<CHS>(nil_ref);
-    }
-    else if ((value >> 20) == 0) {
-      pow_10_ui4 = 1000000;
-      if (value >= pow_10_ui4) {
-      Print7B:
-        _DROut("\n    Range:[100000, 1048575] length:7");
-        nil_ref = cursor + delta + 7;
-        if (nil_ref >= stop) return _NilP;
-        cursor = TSPrintChar<CHS>(cursor, '1');
-        value -= pow_10_ui4;
-      }
-      else {
-      Print6:
-        _DROut("\n    Range:[131072, 999999] length:6");
-        nil_ref = cursor + delta + 6;
-        if (nil_ref >= stop) return _NilP;
-        TSPrintNil<CHS>(nil_ref);
-      }
-      IUC value_ui4 = IUC(value);
-      pow_10_ui2 = 10000;
-      IUB digits6and5 = IUB(value_ui4 / pow_10_ui2),
-        digits2and1 = value_ui4 - pow_10_ui2 * digits6and5;
-      pow_10_ui2 = 100;
-      IUB digits8and7 = digits6and5 / pow_10_ui2,
-        digits4and3 = digits2and1 / pow_10_ui2;
-      digits6and5 -= pow_10_ui2 * digits8and7;
-      digits2and1 -= pow_10_ui2 * digits4and3;
-      SPrintCharPair(cursor, lut[digits6and5]);
-      SPrintCharPair(cursor + 2, lut[digits4and3]);
-      SPrintCharPair(cursor + 4, lut[digits2and1]);
-      return nil_ref;
-    }
-    else if ((value >> 24) == 0) {
-      pow_10_ui4 = 10000000;  //< 10^7
-      if (value >= pow_10_ui4) {
-        _DROut("\n    Range:[10000000, 16777216] length:8");
-        cursor = TSPrint8Decimals<CHS>(cursor, ToIUC(value), lut);
-        return TSPrintNil<CHS>(cursor);
-      }
-    Print7:
-      _DROut("\n    Range:[1048576, 9999999] length:7");
-      nil_ref = cursor + delta + 7;
-      if (nil_ref >= stop) return _NilP;
-      IUB pow_10_ui2 = 10000;
-      IUC value_ui4 = ToIUC(value);
-      IUB digits6and5 = value_ui4 / pow_10_ui2,
-        digits2and1 = value_ui4 - pow_10_ui2 * digits6and5;
-      pow_10_ui2 = 100;
-      IUB digit7 = digits6and5 / pow_10_ui2,
-        digits4and3 = digits2and1 / pow_10_ui2;
-      digits6and5 -= pow_10_ui2 * digit7;
-      digits2and1 -= pow_10_ui2 * digits4and3;
-      TSPrintDecimal(cursor, (CHS)(digit7));
-      SPrintCharPair(cursor + 1, lut[digits6and5]);
-      SPrintCharPair(cursor + 3, lut[digits4and3]);
-      SPrintCharPair(cursor + 5, lut[digits2and1]);
-      return TSPrintNil<CHS>(nil_ref);
-    }
-    else {
-      IUC comparator = 100000000;  // 10^8
-      IU msd =
-        (value >= (~(IUC)0)) ? value / comparator : ToIUC(value) / comparator;
-      IUC lsd = IUC(value - comparator * msd), middle_sd;
-      if (msd >= comparator) {
-        delta = 16;
-        value = msd / comparator;
-        middle_sd = ToIUC(msd - value * comparator);
-        _DROut("\n    Printing ");
-        _DROut(value);
-        _DROut('_');
-        _DROut(middle_sd);
-        _DROut('_');
-        _DROut(lsd);
-      }
-      else {
-        value = msd;
-        middle_sd = 0;
-        delta = 8;
-        _DROut("\n    Printing ");
-        _DROut(value);
-        _DROut('_');
-        _DROut(lsd);
-      }
-      if (value == 0) {
-        _DROut("\n    Length:8");
-        TSPrint8or16Decimals<CHS>(cursor, lsd, lut, middle_sd, delta);
-        return TSPrintNil<CHS>(cursor + 8);
-      }
-      else if (value < 10) {
-        _DROut("\n    Length:9");
-        TSPrint8or16Decimals<CHS>(cursor + 1, lsd, lut, middle_sd, delta);
-        goto Print1;
-      }
-      else if (value < 100) {
-        _DROut("\n    Length:10");
-        TSPrint8or16Decimals<CHS>(cursor + 2, lsd, lut, middle_sd, delta);
-        goto Print2;
-      }
-      else if ((value >> 10) == 0) {
-        pow_10_ui2 = 1000;
-        if (value >= pow_10_ui2) {
-          _DROut("\n    Length:12B");
-          TSPrint8or16Decimals<CHS>(cursor + 4, lsd, lut, middle_sd, delta);
-          goto Print4B;
+  if constexpr (sizeof(IU) >= 4) {
+    constexpr IU k1e8 = IU(100000000ULL);
+    if (value >= k1e8) {
+      if constexpr (sizeof(IU) == 4) {  //< IUC: nine or ten digits.
+        IUC ui4 = IUC(value), msd = ui4 / 100000000;
+        IUC lsd = ui4 - 100000000 * msd;
+        if (msd >= 10) {
+          SPrintCharPair(cursor, lut[msd]);
+          if constexpr (Use4) {
+            return TSPrintNil<CHS>(
+              TSPrint8Decimals4<CHS>(cursor + 2, lsd, BinaryLUTDecimals4()));
+          }
+          return TSPrintNil<CHS>(TSPrint8Decimals<CHS>(cursor + 2, lsd, lut));
         }
-        _DROut("\n    Length:11");
-        TSPrint8or16Decimals<CHS>(cursor + 3, lsd, lut, middle_sd, delta);
-        goto Print3;
-      }
-      else if ((value >> 14) == 0) {
-        pow_10_ui2 = 10000;
-        if (value >= pow_10_ui2) {
-          _DROut("\n    Length:13B");
-          TSPrint8or16Decimals<CHS>(cursor + 5, lsd, lut, middle_sd, delta);
-          goto Print5B;
+        *cursor = CHS('0' + msd);
+        if constexpr (Use4) {
+          return TSPrintNil<CHS>(
+            TSPrint8Decimals4<CHS>(cursor + 1, lsd, BinaryLUTDecimals4()));
         }
-        _DROut("\n    Length:12");
-        TSPrint8or16Decimals<CHS>(cursor + 4, lsd, lut, middle_sd, delta);
-        goto Print4;
+        return TSPrintNil<CHS>(TSPrint8Decimals<CHS>(cursor + 1, lsd, lut));
       }
-      else if ((value >> 17) == 0) {
-        pow_10_ui4 = 100000;
-        if (value >= pow_10_ui4) {
-          _DROut("\n    Length:14B");
-          TSPrint8or16Decimals<CHS>(cursor + 6, lsd, lut, middle_sd, delta);
-          goto Print6B;
+      else {  //< IUD: nine to twenty digits.
+        IUD ui8 = IUD(value), msd = ui8 / 100000000ULL;
+        IUC lsd = IUC(ui8 - 100000000ULL * msd);
+        if (msd >= 100000000ULL) {  //< Seventeen to twenty digits.
+          IUC hi = IUC(msd / 100000000ULL);
+          IUC mid = IUC(msd - 100000000ULL * IUC(hi));
+          CHS* cursor_end;
+          if constexpr (Use4) {
+            cursor_end = TSPrintUpTo8Digits4<CHS>(cursor, hi, lut,
+              BinaryLUTDecimals4());
+            cursor_end = TSPrint8Decimals4<CHS>(cursor_end, mid,
+              BinaryLUTDecimals4());
+            cursor_end = TSPrint8Decimals4<CHS>(cursor_end, lsd,
+              BinaryLUTDecimals4());
+            return TSPrintNil<CHS>(cursor_end);
+          }
+          else {
+            if (hi >= 1000) {
+              IUC digits43 = hi / 100;
+              SPrintCharPair(cursor, lut[digits43]);
+              SPrintCharPair(cursor + 2, lut[hi - 100 * digits43]);
+              cursor_end = cursor + 4;
+            }
+            else if (hi >= 100) {
+              IUC msd3 = hi / 100;
+              *cursor = CHS('0' + msd3);
+              SPrintCharPair(cursor + 1, lut[hi - 100 * msd3]);
+              cursor_end = cursor + 3;
+            }
+            else if (hi >= 10) {
+              SPrintCharPair(cursor, lut[hi]);
+              cursor_end = cursor + 2;
+            }
+            else {
+              *cursor = CHS('0' + hi);
+              cursor_end = cursor + 1;
+            }
+            cursor_end = TSPrint8Decimals<CHS>(cursor_end, mid, lut);
+            cursor_end = TSPrint8Decimals<CHS>(cursor_end, lsd, lut);
+            return TSPrintNil<CHS>(cursor_end);
+          }
         }
-        _DROut("\n    Length:13");
-        TSPrint8or16Decimals<CHS>(cursor + 5, lsd, lut, middle_sd, delta);
-        goto Print5;
-      }
-      else if ((value >> 20) == 0) {
-        pow_10_ui4 = 1000000;
-        if (value >= pow_10_ui4) {
-          _DROut("\n    Length:15B");
-          TSPrint8or16Decimals<CHS>(cursor + 7, lsd, lut, middle_sd, delta);
-          goto Print7B;
+        CHS* cursor_end;  //< Nine to sixteen digits.
+        if constexpr (Use4) {
+          cursor_end = TSPrintUpTo8Digits4<CHS>(cursor, IUC(msd), lut,
+            BinaryLUTDecimals4());
+          cursor_end = TSPrint8Decimals4<CHS>(cursor_end, lsd,
+            BinaryLUTDecimals4());
         }
-        _DROut("\n    Length:14");
-        TSPrint8or16Decimals<CHS>(cursor + 6, lsd, lut, middle_sd, delta);
-        goto Print6;
-      }
-      else {
-        comparator = 10000000;
-        if (value >= comparator) {
-          _DROut("\n    Length:16");
-          TSPrint8Decimals<CHS>(cursor, ToIUC(value), lut);
-          TSPrint8Decimals<CHS>(cursor + 8, lsd, lut);
-          return TSPrintNil<CHS>(cursor + 16);
+        else {
+          cursor_end = TSPrintUpTo8Digits<CHS>(cursor, IUC(msd), lut);
+          cursor_end = TSPrint8Decimals<CHS>(cursor_end, lsd, lut);
         }
-        _DROut("\n    Length:15");
-        TSPrint8or16Decimals<CHS>(cursor + 7, lsd, lut, middle_sd, delta);
-        goto Print7;
+        return TSPrintNil<CHS>(cursor_end);
       }
     }
   }
-  return _NilP;  //< Unreachable.
+  if constexpr (Use4) {
+    return TSPrintNil<CHS>(TSPrintUpTo8Digits4<CHS>(cursor, IUC(value), lut,
+      BinaryLUTDecimals4()));
+  }
+  return TSPrintNil<CHS>(TSPrintUpTo8Digits<CHS>(cursor, IUC(value), lut));
 }
 
-template<typename IU = IUD, typename CHS = CHR>
+/* Prints the value through a local buffer and copies it only if it fits, so an
+undersized socket is never written to.
+@return Nil upon socket overflow and a pointer to the nil-term CHS upon
+success. */
+template<typename IU, typename CHS, bool Use4>
+_PuffNoInline CHS* TSPrintUnsignedTightFallback(CHS* cursor, CHS* stop,
+  IU value) {
+  CHS text[TUIntCharsMax<IU>()];
+  CHS* nil = TSPrintUnsignedUnchecked<IU, CHS, Use4>(text, value);
+  ISN length = ISN(nil - text);
+  if (length >= ISN(stop - cursor)) return _NilP;
+  for (ISN i = 0; i <= length; ++i) cursor[i] = text[i];
+  return cursor + length;
+}
+
+/* Prints the given value to the given socket.
+@return Nil upon socket overflow and a pointer to the nil-term CHS upon
+success. Nothing is written to the socket when it overflows.
+@param cursor The beginning of the socket.
+@param stop    The stop address of the socket.
+@param value   The value to write.
+@param Use4    Use the four-digit LUT instead of the two-digit one. */
+template<typename IU = IUW, typename CHS = CHR, bool Use4 = false>
+CHS* TSPrintUnsigned(CHS* cursor, CHS* stop, IU value) {
+  static_assert(sizeof(IU) <= 8, "Puff prints at most 64-bit integers.");
+  if (IsErrorSocket(cursor, stop)) return _NilP;
+  if (stop - cursor >= TUIntCharsMax<IU>()) {
+    return TSPrintUnsignedUnchecked<IU, CHS, Use4>(cursor, value);
+  }
+  return TSPrintUnsignedTightFallback<IU, CHS, Use4>(cursor, stop, value);
+}
+
+template<typename IU = IUD, typename CHS = CHR, bool Use4 = false>
 inline CHS* TSPrintUnsigned(CHS* socket, ISW size, IU value) {
-  return TSPrintUnsigned<IU, CHS>(socket, socket + size, value);
+  return TSPrintUnsigned<IU, CHS, Use4>(socket, socket + size, value);
 }
+
+#undef _PuffNoInline
 
 template<typename CHS = CHR, typename CHT = CHD>
 inline CHS* TSPrint(CHS* start, CHS* stop, IUD value) {

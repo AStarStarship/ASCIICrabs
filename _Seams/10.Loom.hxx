@@ -22,7 +22,7 @@ void TestLoom() {
   _DROut("Testing ALoom<CHS" << CSizeCodef<CHS>() << ",IS" << CSizeCodef<ISZ>() <<
          "> with Size:" << Size << " and Count:" << Count);
 
-  ALoom<CHS, CHT, ISZ, ISY, Size, TBOF<Size>> loom(Count);
+  ALoom<CHS, CHT, ISZ, ISY, Size, TBUF<Size>> loom(Count);
 #ifdef _DThis
   _DROut("\nPrinting empty loom:\n");
   loom.ROut();

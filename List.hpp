@@ -486,6 +486,10 @@ template<LST_A>
 inline ISY TListAlloc(LST* list, DT type, ISZ bytes,
   ISY index = PSH) {
   ISA  align_mask = ATypeAlignMask(DTB(type));
+  // The block header is written as an ISZ at the block base, so the base
+  // must also satisfy the ISZ alignment, not just the payload's.
+  if (sizeof(ISZ) >= 8) align_mask |= ACPUAlignD;
+  else if (sizeof(ISZ) >= 4) align_mask |= ACPUAlignC;
   auto top = TAlignUp<ISZ>(list->top, align_mask);
   ISY  count = ISY(list->map.count),
     total = ISY(list->map.total);
@@ -525,6 +529,10 @@ template<LST_A>
 inline ISY TListInsert_NC(LST* list, ISZ bytes, ISZ top, ISY total, ISY count, 
     DT type, IUW value, ISY index = PSH, IUW value_msb = 0) {
   ISZ align_mask = ATypeAlignMask(type);
+  // The block header written by TBSeqWrite_NC is an ISZ, so the block base
+  // must satisfy the ISZ alignment as well as the payload's.
+  if (sizeof(ISZ) >= 8) align_mask |= ACPUAlignD;
+  else if (sizeof(ISZ) >= 4) align_mask |= ACPUAlignC;
   top = AlignUp(top, align_mask);
   if (index == count) {
     //value = AlignUp(value, align_mask); // @todo Should this be aligned?
@@ -695,23 +703,23 @@ inline void* TListPop(LST* list) {
 
 /* ASCII Auto List that uses dynamic memory. */
 template<LST_A, ISZ BytesInit_ = 512,
-         typename BOF = TBOF<BytesInit_, IUA, ISZ, Nil>> 
+         typename BUF = TBUF<BytesInit_, IUA, ISZ, Nil>> 
 class AList {
-  AArray<IUA, ISZ, BytesInit_, BOF> obj_;  //< An Auto-array.
+  AArray<IUA, ISZ, BytesInit_, BUF> obj_;  //< An Auto-array.
  public:
   static constexpr DT Type() { return CListType<LST_P>(); }
 
   /* Constructs a list with a given total with estimated bytes. */
   AList(ISY total)
-      : obj_(BytesInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+      : obj_(BytesInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     TListInit<LST_P>(This(), total);
   }
 
   /* Constructs a List with the given bytes and total. */
   //AList(ISY total, ISZ bytes)
   //    : obj_(TListNew<LST_P>(bytes, total,
-  //           TObjectFactory<ISZ>().template Init<BOF>()),
-  //           TObjectFactory<ISZ>().template Init<BOF>()) {}
+  //           TObjectFactory<ISZ>().template Init<BUF>()),
+  //           TObjectFactory<ISZ>().template Init<BUF>()) {}
 
   /* Maximum count of the item in the List. */
   inline ISY Total() { return ISY(This()->map.total); }
@@ -861,7 +869,11 @@ class AList {
      auto destination = TRef<LST>(origin_new);
      TListInit<LST_P>(destination, total_new);
      TListAppend<LST_P>(destination, source);
+     // Free the old buffer and take ownership of the new one (see Table).
+     Autoject previous = { obj.origin, obj.ram };
      obj.origin = origin_new;
+     obj.ram = RAMFactoryHeap(obj.ram);
+     Delete(previous);
      _DROut("\n\nFinished growing. :-)\n\n");
      _DROut(Charsf(origin_new, *TRef<ISZ>(origin_new)));
      _DROutList(TRef<LST>(obj.origin));

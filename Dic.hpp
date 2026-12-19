@@ -3,6 +3,7 @@
 #ifndef _CrabsDicHPP
 #define _CrabsDicHPP
 #include <_Config.h>
+#include "ROut.h"
 #if _Seam >= _CrabsDictionary
 #include "Table.hpp"
 #if _Seam == _CrabsDictionary
@@ -675,11 +676,11 @@ ISZ TDicPop(DIC* table) {
   return TDicRemove<DIC_P>(table, TDicKeys<DIC_P>(table).map.count - 1);
 }
 
-template<DIC_A, typename BOF>
+template<DIC_A, typename BUF>
 ISZ TDicCharCount(DIC* table) {
   return (ISZ)(TDicEnd<DIC_P>(table) - TDicStart<DIC_P>(table));
 }
-template<DIC_A, typename BOF>
+template<DIC_A, typename BUF>
 BOL TDicWrite(DIC* destination, DIC* soure) {
   return true;
 }
@@ -710,9 +711,9 @@ ISY TDicFind(const DIC* table, const CHS* string) {
 ADic<DIC_A, 1024, TBuf<>>
 @endcode */
 template<DIC_A, ISZ BytesInit_ = 512,
-  typename BOF = TBOF<BytesInit_, CHS, ISZ, TString<ISN>>>
+  typename BUF = TBUF<BytesInit_, CHS, ISZ, TString<ISN>>>
 class ADic {
-  AArray<IUA, ISZ, BytesInit_, BOF> aary_;  //< An Auto-Array object.
+  AArray<IUA, ISZ, BytesInit_, BUF> aary_;  //< An Auto-Array object.
 public:
 
   static constexpr DTB Type() {
@@ -732,7 +733,7 @@ public:
 
   ADic(ISY total = DicDefaultTotalFractionShift,
     ISZ size_keys = DicDefaultKeysFractionShift)
-    : aary_(BytesInit_, TObjectFactory<ISZ>().template Init<BOF>()) {
+    : aary_(BytesInit_, TObjectFactory<ISZ>().template Init<BUF>()) {
     TDicInit<DIC_P>(This(), total, size_keys);
   }
 
@@ -832,7 +833,7 @@ public:
   inline Autoject& AJT() { return aary_.AJT(); }
 
   /* Gets the Auto-Array. */
-  inline AArray<IUA, ISZ, BytesInit_, BOF>& AJT_ARY() { return aary_; }
+  inline AArray<IUA, ISZ, BytesInit_, BUF>& AJT_ARY() { return aary_; }
 
   /* Gets the ASCII Object. */
   inline DIC* This() { return this->aary_.template As<DIC>(); }
@@ -895,7 +896,12 @@ public:
     //_DObjectFill(origin_new, ISZ);
     TDicInit<DIC_P>(destination, total_new, keys_size_new);
     TDicAppend<DIC_P>(destination, source);
+    // The old buffer used to be abandoned AND the factory was left
+    // non-owning, so every grow leaked its predecessor for good.
+    Autoject previous = { obj.origin, obj.ram };
     obj.origin = origin_new;
+    obj.ram = RAMFactoryHeap(obj.ram);
+    Delete(previous);
     _DROut("\n\nFinished growing. :-)\n\n");
     _DROutList(&TRef<DIC>(origin_new)->values);
     return true;

@@ -43,7 +43,7 @@ fixed vocabulary, referenced everywhere. Do not invent new width letters outside
 
 ### 2. Structs / classes — CamelCase, with a kind prefix letter
 - `T`-prefix = the plain **T**emplate POD struct (the raw memory layout): `TArray`, `TMap`, `TMapBuf`.
-- `A`-prefix = the **A**utoject (the owning class with a BOF/heap management layer): `AArray`, `AMap`.
+- `A`-prefix = the **A**utoject (the owning class with a BUF/heap management layer): `AArray`, `AMap`.
 - Domain structs: `Crabs`, `Slot`, `Buffer`, `Operand`, `Op`, `BIn`, `BOut`, `RIn`, `ROut`.
 - Rule: **type names are CamelCase** (immutable type identity). The `T`/`A` prefix is
   meaningful (POD layout vs owning autoject) — keep it.

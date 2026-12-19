@@ -3,6 +3,7 @@
 #ifndef _CrabsBookHPP
 #define _CrabsBookHPP
 #include "List.hpp"
+#include "ROut.h"
 #if _Seam >= _CrabsBook
 #if _Seam == _CrabsBook
 #include "_Debug.h"
@@ -657,9 +658,9 @@ ISZ TBookFind(BOK* book, const CHS* string) {
 ABook<BOK_A, 1024, TBuf<>>All
 @endcode */
 template<BOK_A, ISZ SizeInit = 512, 
-         typename BOF = TBOF<SizeInit, CHS, ISZ, TString<ISN>>>
+         typename BUF = TBUF<SizeInit, CHS, ISZ, TString<ISN>>>
 class ABook {
-  AArray<IUA, ISZ, SizeInit, BOF> obj_;  //< An Auto-Array object.
+  AArray<IUA, ISZ, SizeInit, BUF> obj_;  //< An Auto-Array object.
  public:
 
   static constexpr DTB Type() {
@@ -679,7 +680,7 @@ class ABook {
 
   ABook(ISY total = BookDefaultTotalFractionShift,
         ISZ size_keys = BookDefaultKeysFractionShift)
-    : obj_(SizeInit, TObjectFactory<ISZ>().template Init<BOF>()) {
+    : obj_(SizeInit, TObjectFactory<ISZ>().template Init<BUF>()) {
     TBookInit<BOK_P>(This(), total, size_keys);
   }
 
@@ -778,7 +779,7 @@ class ABook {
   inline Autoject& AJT() { return obj_.AJT(); }
 
   /* Gets the Auto-Array.
-  inline AArray<IUA, ISZ, BOF>& AJT() { return obj_; } */
+  inline AArray<IUA, ISZ, BUF>& AJT() { return obj_; } */
 
   /* Gets the ASCII Object. */
   inline BOK* This() { return this->obj_.template As<BOK>(); }
@@ -839,7 +840,12 @@ class ABook {
     auto destination = TRef<BOK>(origin_new);
     TBookInit<BOK_P>(destination, total_new, keys_size_new);
     TBookAppend<BOK_P>(destination, source);
+    // The old buffer used to be abandoned AND the factory was left
+    // non-owning, so every grow leaked its predecessor for good.
+    Autoject previous = { obj.origin, obj.ram };
     obj.origin = origin_new;
+    obj.ram = RAMFactoryHeap(obj.ram);
+    Delete(previous);
     _DROut("\n\nFinished growing. :-)\n\n");
     _DROutBook(TRef<BOK>(obj.origin));
     return true;

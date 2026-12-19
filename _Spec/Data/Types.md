@@ -1,3 +1,6 @@
+Status: Implemented
+Reconciled: 2026-12-13
+
 # Standard Types
 
 ASCII Data Types use 3-letter acronyms in all capital letters[1][2]. Whenever possible, the letters in the ASCII Data Type acronyms are such that like-types are grouped alphabetically, and 8, 16, 32, 64, and 128-bit types use the post fix A, B, C, D, and E, and an 8-bit unsigned integer is a IUA and a 16-bit one is a IUB.
@@ -51,6 +54,44 @@ Data Types can be represented using 1-byte, or two 2-byte such that 1-byte Data 
 ### Justification for Ordering
 
 The table logic is based on the fact that there is no 64-bit Unicode character. The POD types cycle though float, unsigned, signed, or { char or timestamp }. It's kind of arbitrary which metric to use to sort the table, but the chosen metric  is to use a 2-bit pattern where bit 1 means it's signed int and bit 0 means it's unsigned int. When neither are asserted, it's not an signed or unsigned, so it's a float. When only bit 0 is asserted, it's an unsigned, when only bit 1 is asserted it's a signed. A char and be both signed and unsigned because it could be an 8-bit signed ASCII value, or an 8-bit unsigned extended ASCII value. A TMD timestamp is also a combination of a signed timestamp and unsigned sub-second ticker. A 128-bit linear id is also signed timestamp with a 20-bit sub-second ticker and a 64-bit source id.
+
+## Canonical 16-bit Type Word (normative)
+
+This is the single canonical layout. Every other document that shows a type word
+must defer to this table. It matches `_ConfigHeader.h` and `AType.hpp` in the
+repository root as of 2026-12-13.
+
+| Bits  | Mask   | Field | Meaning |
+|:-----:|:------:|:------|:--------|
+|  b15  | 0x8000 | CNS   | Constant (compile-time/immutable). |
+| b14:b13 | 0x6000 | MD  | Modifier (void/block selector). MD is only meaningful when EB == 0. |
+|  b12  | 0x1000 | EB    | Extended Block flag. `EBES = 1`, so the extended id is 12 bits. |
+| b11:b9 | 0x0E00 | MT   | Map Type (3 bits). |
+| b8:b7 | 0x0180 | SW   | Size Width (0 = not an array/string; 1 = 1-byte, 2 = 2-byte, 3 = 4-byte size field). |
+| b6:b5 | 0x0060 | VT   | Vector Type: 0 VHT, 1 ARY, 2 SCK, 3 MAT. |
+| b4:b0 | 0x001F | POD  | Plain Old Data code 0..31 (table above). |
+
+### Extended Types
+
+`EBES = 1` and `ATypeESBase = EBES << ATypeEBBit0 = 0x1000`. An extended type has
+`EB == 1` and carries a 12-bit id in b11:b0, so the extended range is
+**0..4095** (`ATypeEXSTotal = 52` currently allocated: 40 misaligned extended
+codes plus 12 NIL-filled slots reserved for future use).
+
+Extended string types:
+
+| Name | Value | Meaning |
+|:----:|:-----:|:--------|
+| `_STA` | 0x1003 | UTF-8 (C `char`) nil-terminated string. |
+| `_STB` | 0x1007 | UTF-16 (`char16_t`) nil-terminated string. |
+| `_STC` | 0x100B | UTF-32 (`char32_t`) nil-terminated string. |
+
+`_CNS_STA`, `_CNS_STB`, `_CNS_STC` are the same values with b15 (CNS) asserted,
+i.e. the immutable-string variants.
+
+**Known collision (documented, not fixed before v1.0):** when `EB == 0`, MD
+occupies b14:b13 (0x6000); with `EBES = 1` the extended base is 0x1000, so the two
+fields no longer overlap and `MD` is only meaningful when `EB == 0`.
 
 ## VT Bits
 
@@ -167,9 +208,9 @@ The One-byte, Two-be, Three-four, and Eight-byte ASCII Data Type bit patterns al
 
 The two-byte type bit pattern uses r=13-bit.
 
-| b15 | b14:b13 | b12:b9 | b8:b7 | b6:b5 | b4:b0 |
-|:---:|:-------:|:------:|:-----:|:-----:|:-----:|
-| CNS |    MD   |   MT   |  SW   |  VT   |  POD  |
+| b15 | b14:b13 | b12 | b11:b9 | b8:b7 | b6:b5 | b4:b0 |
+|:---:|:-------:|:---:|:------:|:-----:|:-----:|:-----:|
+| CNS |    MD   |  EB |   MT   |  SW   |  VT   |  POD  |
 
 ### Four-byte Type Bit Pattern
 
