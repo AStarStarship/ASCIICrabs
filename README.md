@@ -29,7 +29,7 @@ The Chinese Room Abstract Stack (Crabs) Machine is a high-performance, cross-pla
 ## Key Features
 
 *   **ASCII Data Specification:** An Abstract Data Type Specification defining a contiguous memory layout optimized for Data Driven Design and Development.
-*   **Uniprinter:** Ultra-fast Unicode string processing featuring the [Puff Algorithm](https://github.com/AStarStarship/ASCIICrabs/wiki/Fastest-Method-to-Print-Integers-and-Floating-point-Numbers), the world's fastest integer-to-string algorithm that uses discrete math to eliminate over half the division instructions of the industry-standard mod 100 div 100 loop.
+*   **Uniprinter:** Ultra-fast Unicode string processing featuring the [Puff Algorithm](https://github.com/AStarStarship/ASCIICrabs/wiki/The-Fastest-Method-to-Print-Integers-is-Puff4), the world's fastest integer-to-string algorithm that uses discrete math to eliminate over half the division instructions of the industry-standard mod 100 div 100 loop.
 *   **Seam Testing:** A low-cost, in-order tree-based unit test framework for Agile and Issue Driven Development.
 
 ## Documentation
