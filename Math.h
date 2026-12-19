@@ -12,7 +12,7 @@
 
 /* @defgroup MATHCORE Scalar math
 @brief In-house scalar math functions (thin libm wrappers), FPD-typed.
-@details MUSEWorld and other consumers must NOT #include <math.h>/<cmath>
+@details Consumers must NOT #include <math.h>/<cmath>
 directly; they call these `_::` functions so the C stdlib boundary stays inside
 ASCIICrabs (implemented in Math.hxx). Names are FPD-prefixed CamelCase, no
 abbreviations: LogTen, Absolute, SquareRoot. The C <math.h> is an

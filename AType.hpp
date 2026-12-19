@@ -29,6 +29,12 @@ template<typename T = CHA, typename ISZ = ISW>
 struct TArray {
   ISZ total;  //< Number of elements in the array.
 };
+
+/* The minimum size of an array with zero elements. */
+template<typename ISZ = ISW>
+constexpr ISZ CSizeMin() {
+  return 0;
+}
 /* @defgroup ASCII Stack */
 
 /* ASCII Stack
@@ -517,23 +523,23 @@ const CH* TATypePODs() {
       {'F', 'P', 'D', NIL},  //< 12
       {'I', 'U', 'D', NIL},  //< 13
       {'I', 'S', 'D', NIL},  //< 14
-      {'T', 'M', 'D', NIL},  //< 15
+      {'S', 'S', 'D', NIL},  //< 15
       {'F', 'P', 'E', NIL},  //< 16
       {'I', 'U', 'E', NIL},  //< 17
       {'I', 'S', 'E', NIL},  //< 18
-      {'T', 'M', 'E', NIL},  //< 19
-      {'E', 'P', 'a', NIL},  //< 20
-      {'E', 'P', 'b', NIL},  //< 21
-      {'E', 'P', 'c', NIL},  //< 22
-      {'E', 'P', 'd', NIL},  //< 23
-      {'E', 'P', 'e', NIL},  //< 24
-      {'E', 'P', 'f', NIL},  //< 25
-      {'E', 'P', 'g', NIL},  //< 26
-      {'E', 'P', 'h', NIL},  //< 27
-      {'E', 'P', 'i', NIL},  //< 28
-      {'E', 'P', 'j', NIL},  //< 29
-      {'E', 'P', 'k', NIL},  //< 30
-      {'E', 'P', 'l', NIL},  //< 31
+      {'S', 'S', 'E', NIL},  //< 19
+      {'P', 'C', 'a', NIL},  //< 20
+      {'P', 'C', 'b', NIL},  //< 21
+      {'P', 'C', 'c', NIL},  //< 22
+      {'P', 'C', 'd', NIL},  //< 23
+      {'P', 'C', 'e', NIL},  //< 24
+      {'P', 'C', 'f', NIL},  //< 25
+      {'P', 'C', 'g', NIL},  //< 26
+      {'P', 'C', 'h', NIL},  //< 27
+      {'P', 'C', 'i', NIL},  //< 28
+      {'P', 'C', 'j', NIL},  //< 29
+      {'P', 'C', 'k', NIL},  //< 30
+      {'P', 'C', 'l', NIL},  //< 31
       {'E', 'N', 'V', NIL},  //< 32
   };
   return &Strings[0][0];
@@ -620,7 +626,7 @@ const CH* TATypeMODs() {
       {'C', 'N', 'S','_', 'P', 'T', 'R', NIL},  //< 5
       {'C', 'N', 'S','_', 'P', 'I', 'X', NIL},  //< 6
       {'C', 'N', 'S','_', 'C', 'T', 'X', NIL},  //< 7
-      {'I', 'N', 'V', NIL},  //< 4
+      {'I', 'N', 'V', NIL},  //< 8
   };
   return &Strings[0][0];
 }
@@ -989,19 +995,21 @@ inline DTD ATypeMD(DTD type) {
 
 // Returns the Extended Block Bits.
 inline DTB ATypeEB(DTB type) {
-  return (type >> ATypeEBBit0) & 3;
+  // EB is EBES bits wide; masking with 3 would read b13 (MD) and corrupt the
+  // result for a pointer to an extended type such as _STA | (1 << b13).
+  return (type >> ATypeEBBit0) & ATypeEBMask;
 }
 inline DTC ATypeEB(DTC type) {
-  return ATypeMD(DTB(type));
+  return ATypeEB(DTB(type));
 }
 inline DTD ATypeEB(DTD type) {
-  return ATypeMD(DTB(type));
+  return ATypeEB(DTB(type));
 }
 
 // Asserts if the type is an Extended Standard Type.
 inline BOL ATypeIsES(DTW type) {
   //return ((ATypeMD(type) != 0) && ((type >> ATypeMDBit0) & 7) == EBES);
-  return ((type >> ATypeEBBit0) & 7) == EBES;
+  return ATypeEB(DTB(type)) == EBES;
 }
 
 /* Extracts the UTF type.

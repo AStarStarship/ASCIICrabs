@@ -58,7 +58,7 @@ an ASCIICrabs-INTERNAL detail (File.hxx only) — the public surface is only the
   your context file already says this).
 - Do NOT change the ASCII-Data-Type migration you already did (ISW, etc.).
 - Do NOT touch Array.h/Array.hxx/Math.h/Math.hxx/Stringf.h/Stringf.hxx (those
-  are astar-mary's, and I am finishing the MUSEWorld conversion on them).
+  are astar-mary's, and I am finishing the conversion on them).
 - Scope strictly to File.h / File.hxx / _Seams/20.File.hxx (per your own
   context-file coordination note). Re-read each immediately before patching
   (astar-mary may have the tree open).
@@ -66,7 +66,7 @@ an ASCIICrabs-INTERNAL detail (File.hxx only) — the public surface is only the
   test fixture (you're allowed the _Seams/20.File.hxx test edits).
 
 ## Concrete consumers (this is what "done" means)
-The MUSEWorld C++ strip (astar-mary, finishing now) has two files that today
+The C++ strip (astar-mary, finishing now) has two files that today
 use raw C stdio and will switch to your API. Your API must let them do exactly
 this (translate the current C into the new operators):
 
@@ -121,8 +121,8 @@ this (translate the current C into the new operators):
 
 ## Coordination
 - You own File.h / File.hxx / _Seams/20.File.hxx. astar-mary owns
-  Array/Math/Stringf + the MUSEWorld *.h conversion. Do not cross those.
+  Array/Math/Stringf + the *.h conversion. Do not cross those.
 - When your round-trip test passes, ping the Captain (Astarcale) with the
-  signature report; astar-mary will then finish the two MUSEWorld files against
+  signature report; astar-mary will then finish the two files against
   your API. Windows/MSVC path can stay untested (Linux GCC only, per your
   context note).

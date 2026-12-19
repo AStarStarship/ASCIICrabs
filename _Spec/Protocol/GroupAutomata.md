@@ -10,9 +10,15 @@ Script, and all formal intelligence, can be recursively defined as follows:
 * Let **on** be a set of states where a **Chinese Room** is accepting **words**.
 * While in the **on** state, **A** = **A** * **B**.
 * Syntax changes semantics, thus **A** has no *commutative property*.
-* **A** has an *inverse*, **A^(-1)**, in the form of a **Reset Operation**, thus (**A** * **B**)*(**A^(-1)**) = **A**.
+* **A** has a **Reset Operation** that returns it to the initial state, and the
+  reset is a *right zero* for the state: (**A** * **B**) * **Reset** = **A**0, the
+  initial state. Reset is a single distinguished element, not a per-state inverse,
+  so the structure is a **monoid with reset** (a *Reset Monoid*), not a group.
 * All *ASMs* have *total function*.
-* **Conclusion**: **A** has *totality*, *associative*, *identity*, *inverse* *properties* but no *commutative* *property*, thus **A** is **group** in structure proving that the **Chinese Room** is a **Group Automata**, meaning **Many robots acting as one**:
+* **Conclusion**: **A** has *totality*, *associativity*, an *identity*, and a
+  *reset*, but no *commutativity*, so **A** is a **monoid with reset** — a
+  **Reset Monoid** — which is the structure the name **Group Automata** refers to
+  in the weaker, monoid sense: **Many robots acting as one**:
   * *Group Automata*
     * **组自动机**
     * *Zǔ zìdòng jī*

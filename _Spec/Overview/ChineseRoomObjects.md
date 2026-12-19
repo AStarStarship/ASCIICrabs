@@ -7,12 +7,10 @@
 |       Bout | BOU  | A *B-Output Sequence*, or *B-Output*, is an A*B B-Output Stream. |
 |      Clock | CLK  | Used for 32-bit and 64-bit timestamps. |
 |       Door | DOR  | A door in a Chinese Room that leads to another Chinese Room or Agent. |
-|      Floor | FLR  | A Floor in a Chinese Room. **[PENDING DEFINITION — see `Crabs/ASCIIListChineseRoom.md` (Floor, NEEDS CAPTAIN DEFINITION).]** |
+|      Floor | FLR  | Wall 0 of a Chinese Room: an inline ASCII Dictionary (List of values plus a key Table at index 0) carved from the Room's own socket. There is no separate wall-0 allocation. |
 |  Interrupt | INT  | An Interrupt that causes the Room to Reset.  |
 | Expression | EXP  | An asynchronous Group structured expression. |
 |        Log | LOG  | A EXP used for a log. |
-|  Operation | OPN  | A header for an Operation. |
-|    Operand | OPD  | A header for an Operation. |
 |     Portal | PTL  | A B-Sequence portal to another Chinese Room. |
 |       Room | ROO  | A Chinese Room that can read and write B-Sequences. |
 |        Set | SET  | Interface for a *ASCII Set Data Type*. |

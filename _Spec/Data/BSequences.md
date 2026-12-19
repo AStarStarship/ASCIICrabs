@@ -1,8 +1,8 @@
-|# B-Sequences
+# B-Sequences
 
 B-Sequences (BSQ), as in the B in `A*B`, is a data structure that describes byte sequences using ASCII Data Types. BSQs are similar *scanf* and *printf* format strings only you just use the % format tokens). BSQs are the ideal solution for serializing almost any type of data to save and load from drives, networks or any serial data stream. BSQs may be nested.
 
-BSQs are composed of a header that defines the byte stream layout. There are 5 classes of types of BSQ parameters: types with a fixed POD sizes, types with pre-specified types at runtime **BSQ Headers** must be an array of unsigned integer types that use a single element to represent a single type (which is 8-bit).
+BSQs are composed of a header that defines the byte stream layout. There are 5 classes of types of BSQ parameters: types with a fixed POD sizes, types with pre-specified types at runtime **BSQ Headers** must be an array of unsigned integers in which one element represents one ASCII Data Type. Each element is a **fixed 16-bit `DTB`** type word (see [Types.md](Types.md)); it is not an 8-bit code.
 
 All BSQ start with the number of preallocated elements as a VUC (32-bit unsigned varint).
 

@@ -414,9 +414,9 @@ ISY TLoomFind(TLoom<LOM_P>* loom, const CHS* string) {
 /* An 
 Loom Autoject. */
 template<LOM_A, ISZ Total_ = 512,
-          typename BOF = TBOF<Total_, CHS, ISZ, TLoom<LOM_P>>>
+          typename BUF = TBUF<Total_, CHS, ISZ, TLoom<LOM_P>>>
 class ALoom {
-  AArray<IUA, ISZ, Total_, BOF> obj_;  //< An Auto-Array object.
+  AArray<IUA, ISZ, Total_, BUF> obj_;  //< An Auto-Array object.
  public:
   enum { CountDefault = Total_ / 16 };
   /* Constructs a Loom. */
@@ -461,7 +461,7 @@ class ALoom {
   inline Autoject& AJT() { return obj_.AJT(); }
 
   /* Gets the Auto-Array.
-  inline AArray<IUA, ISZ, BOF>& AJT_ARY() { return obj_; } */
+  inline AArray<IUA, ISZ, BUF>& AJT_ARY() { return obj_; } */
 
   template<typename Printer>
   inline Printer& PrintTo( Printer& o) {
@@ -498,6 +498,9 @@ class ALoom {
     if (IsError(dest_copy))
       return false;
     Delete(obj, growth);
+    // Growth spilled to a heap buffer: take ownership so the next delete
+    // actually frees it instead of falling through Stack's no-op free.
+    obj.ram = RAMFactoryHeap(obj.ram);
     #ifdef _DThis
     dest = TRef<LOM>(obj.origin);
     _DROut("\n\nAfter:\n");

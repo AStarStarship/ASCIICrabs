@@ -43,7 +43,17 @@ struct BIn {
 
 Finite State Machine uses a stack of state indexes for all states that have bidirectional arrows. Once the Crabs Message has been interpreted and the hash is verified, the data has thought to be in the correct format but has not been verified to be bound into determinant ranges (@see Bounding Escape Sequences).
 
-![B-Input Interpreter FSM](https://github.com/AStarStarship/KabukiToolkit/wiki/expression-scanner-fsm.jpg)
+The B-Input interpreter is a finite state machine over the slot bytes; the scan
+loop lives in `ASCIICrabs/BOut.hxx::BInAttach` and its bounds behaviour is proven by
+`ASCIICrabs/_Seams/17.Room.hxx`.
+
+## Slot state fields
+
+A slot's shared state is exactly two fields: `origin` (the base of the caller-owned
+byte ring) and `bytes` (the ring capacity in bytes). The read and write cursors are
+offsets into that ring. Nothing else is authoritative: a slot that caches a third
+pointer is a defect, because the ring may be attached by `BInAttach` after
+construction.
 
 ## B-Output Slot
 

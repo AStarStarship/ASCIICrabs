@@ -9,6 +9,9 @@
 #include <random>
 #include <cstdlib>
 #include <cmath>
+// The deterministic per-instance PRNG (SplitMix64) lives in Prng.h;
+// this header keeps only the std-backed MT declarations.
+#include "Prng.h"
 namespace _ {
 
 /* Gets a random generator device seed. */
@@ -112,6 +115,7 @@ void RandomBits(ISC& result, ISC bit_count);
 
 /* Generates a random 64-bit integer with the given number of bits. */
 void RandomBits(ISD& result, ISD bit_count);
+
 
 }  //< namespace _
 #endif  //< _CrabsRandomH

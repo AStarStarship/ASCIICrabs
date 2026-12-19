@@ -79,7 +79,7 @@ matrices allocated on the heap.
 ### `TMatrixBOFDataBytes<T, ISY, N...>()`
 
 Computes the data-section byte count (dimension extents + element array)
-at compile time; used to size the in-place `TBOF`.
+at compile time; used to size the in-place `TBUF`.
 
 ```C++
 // 3*sizeof(ISB) + 24*sizeof(FPD) = 3 + 192 = 195
@@ -88,10 +88,10 @@ constexpr ISW n = TMatrixBOFDataBytes<FPD, ISB, ISB(4), ISB(3), ISB(2)>();
 
 ### `TMatrixBOFFromDims<T, ISZ, ISY, Dims>`
 
-`using` alias that produces a `TBOF` exactly sized for the given `Dims`
-descriptor. Passed as the `BOF` parameter of `AMatrix`.
+`using` alias that produces a `TBUF` exactly sized for the given `Dims`
+descriptor. Passed as the `BUF` parameter of `AMatrix`.
 
-### `AMatrix<T, ISZ, ISY, Dims, BOF>`
+### `AMatrix<T, ISZ, ISY, Dims, BUF>`
 
 ```C++
 // Runtime heap matrix:

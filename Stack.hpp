@@ -416,12 +416,12 @@ inline ISZ TStackSizeWords(ISY count) {
 @endcode
 */
 template<SCK_A, ISZ TotalInit_ = AStackTotalDefault,
-         typename BOF = TBOF<TotalInit_, T, ISZ, TStack<SCK_P>>>
+         typename BUF = TBUF<TotalInit_, T, ISZ, TStack<SCK_P>>>
 class AStack {
-  Autobuffer<T, ISZ, BOF, TStack<SCK_P>> aobj_; //< An Auto-Object or Auto-Array.
+  Autobuffer<T, ISZ, BUF, TStack<SCK_P>> aobj_; //< An Auto-Object or Auto-Array.
 
   constexpr RAMFactory InitRamFactory() {
-    return sizeof(BOF) == 0 ? TObjectFactory<ISZ>::StackHeap
+    return sizeof(BUF) == 0 ? TObjectFactory<ISZ>::StackHeap
                             : TObjectFactory<ISZ>::StackStack;
   }
 
@@ -430,25 +430,25 @@ class AStack {
   }
 
  public:
-  /* Initializes a stack of n elements to whatever can fit in the BOF. */
+  /* Initializes a stack of n elements to whatever can fit in the BUF. */
   AStack() {
     Reset();
   }
 
-  /* Attempts to down-size the BOF or creates a dynamically allocated stack.
+  /* Attempts to down-size the BUF or creates a dynamically allocated stack.
   @param size The number of elements in the Array. */
-  AStack(ISY total) : aobj_(TStackBytes<SCK_P>(total)) {
+  AStack(ISY total) : aobj_(ISY(total)) {
     Reset();
   }
 
-  AStack(ISY total, RAMFactory ram) : aobj_(TStackBytes<SCK_P>(total), ram) {
+  AStack(ISY total, RAMFactory ram) : aobj_(ISY(total), ram) {
     Reset();
   }
 
   /* Copies the items into the obj_.Buffer () with some additional
   empty_elements. */
   AStack(ISY total, const T* items, ISY items_count)
-      : aobj_(TStackBytes<SCK_P>(items_count)) {
+      : aobj_(ISY(total < items_count ? items_count : total)) {
     Reset();
     TStackInsert<SCK_P>(This(), items, items_count);
   }
@@ -456,7 +456,7 @@ class AStack {
   /* Copies the items into the obj_.Buffer () with some additional
   empty_elements. */
   AStack(const T* items, ISY items_count)
-      : aobj_(TStackBytes<SCK_P>(items_count)) {
+      : aobj_(ISY(items_count)) {
     Reset();
     TStackInsert<SCK_P>(This(), items, items_count);
   }
@@ -511,12 +511,11 @@ class AStack {
       _DROut("\n\nError " << result << ": " << TAErrors<>(result) <<
         " at index:" << index << "\nAutogrowing...");
       Autoject dest = { _NilP, AJT().ram };
-      src = Clone(dest, src);
-      IUW* origin = dest.origin;
-      if (IsError(origin))
-        return -TDelta<ISZ>(dest.origin);
-      ajt.origin = origin;
+      if (!Clone(dest, src)) return -TDelta<ISZ>(dest.origin);
+      Delete(ajt);                 //< Free the OLD buffer before swapping.
+      ajt.origin = dest.origin;
       ajt.ram = dest.ram;
+      src = This();                //< Re-point at the grown buffer.
       goto Insert;
     }
     return result;
@@ -531,10 +530,8 @@ class AStack {
     _DAssert(items);
     _DAssert(items_count >= 0);
     _DROut("\nPushing " << items_count << " items:");
-    SCK obj = This();
-    ISY count = obj->count;
     auto result = 0;
-    for (ISN i = 0; i < count; ++i) {
+    for (ISN i = 0; i < ISN(items_count); ++i) {
       result = Insert(items[i]);
       if (result < 0) return result;
     }
@@ -567,8 +564,8 @@ class AStack {
     _DAssert(count <= total);
     if (count_stop < 0) count_stop = count;
     if (total_new < 0) total_new = AutojectGrowTotal(total);
-    if (total < 0 || count < 0 || count > total || count_start < 0 || 
-        count_start >= count || count_stop > count)
+    if (total < 0 || count < 0 || count > total || count_start < 0 ||
+        count_start > count || count_stop > count)
       return _NilP;
 #ifdef _DThis
     _DROut("\nAuto-growing Stack...\nBefore:");
@@ -736,14 +733,14 @@ class AStack {
 
 /* @} */  // End of Stack group.
 
-//template<SCK_A, typename BOF = ::_::Nil>
-//::_::AStack<SCK_P, BOF>& operator<<(::_::AStack<SCK_P, BOF>& obj, T item) {
+//template<SCK_A, typename BUF = ::_::Nil>
+//::_::AStack<SCK_P, BUF>& operator<<(::_::AStack<SCK_P, BUF>& obj, T item) {
 //  obj.Push(item);
 //  return obj;
 //}
 //
-//template<SCK_A, typename BOF = ::_::Nil>
-//::_::AStack<SCK_P, BOF>& operator>>(T& item, ::_::AStack<SCK_P, BOF>& obj) {
+//template<SCK_A, typename BUF = ::_::Nil>
+//::_::AStack<SCK_P, BUF>& operator>>(T& item, ::_::AStack<SCK_P, BUF>& obj) {
 //  item = obj.Pop();
 //  return obj;
 //}

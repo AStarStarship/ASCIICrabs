@@ -3,6 +3,7 @@
 #ifndef _CrabsArrayHPP
 #define _CrabsArrayHPP
 #include "Array.h"
+#include "ROut.h"
 #if _Seam >= _CrabsArray
 #include "Autoject.hpp"
 #include "Stringf.hpp"
@@ -150,12 +151,6 @@ the Class header. */
 template<ARY_A, typename Class>
 inline ISZ TSizeOf(ISZ size) {
   return sizeof(T) * size + sizeof(Class);
-}
-
-/* The minimum size of an array with zero elements. */
-template<typename ISZ = ISW>
-constexpr ISZ CSizeMin() {
-  return 0;
 }
 
 /* Writes the source TArray to the destination. */
@@ -453,12 +448,12 @@ inline const T* TArrayCompare(const void* a_begin, void* a_end,
 }
 
 template<ARY_A, ISZ TotalInit_ = AStackTotalDefault,
-         typename BOF = TBOF<TotalInit_, T, ISZ, ARY>, typename Class = Nil>
+         typename BUF = TBUF<TotalInit_, T, ISZ, ARY>, typename Class = Nil>
 class AArray {
-  Autobuffer<ARY_P, BOF, ARY> aobj_;  //< An Auto-Object.
+  Autobuffer<ARY_P, BUF, ARY> aobj_;  //< An Auto-Object.
 
   constexpr RAMFactory InitRamFactory() {
-    return sizeof(BOF) == 0 ? TObjectFactory<ISZ>::StackHeap
+    return sizeof(BUF) == 0 ? TObjectFactory<ISZ>::StackHeap
                             : TObjectFactory<ISZ>::StackStack;
   }
 
@@ -467,32 +462,32 @@ class AArray {
   }
 
  public:
-  /* Initializes a array of n elements to whatever can fit in the BOF. */
+  /* Initializes a array of n elements to whatever can fit in the BUF. */
   AArray() {
     _DArrayFill(Begin(), CBytes() - sizeof(ARY));
   }
 
-  /* Attempts to down-size the BOF or creates a dynamically allocated array.
+  /* Attempts to down-size the BUF or creates a dynamically allocated array.
   @param size The number of elements in the Array. */
-  AArray(ISZ total) : aobj_(TArrayBytes<ARY_P>(total)) {
+  AArray(ISZ total) : aobj_(total) {
     _DArrayFill(Begin(), CBytes() - sizeof(ARY));
   }
 
-  AArray(ISZ total, RAMFactory ram) : aobj_(TArrayBytes<ARY_P>(total), ram) {
+  AArray(ISZ total, RAMFactory ram) : aobj_(total, ram) {
     _DArrayFill(Begin(), CBytes() - sizeof(ARY));
   }
 
   /* Copies the items into the obj_.Buffer () with some additional
   empty_elements. */
   AArray(ISZ total, const T* items, ISZ items_count, ISZ items_start = 0)
-      : aobj_(TArrayBytes<ARY_P>(items_count)) {
+      : aobj_(total < items_count ? items_count : total) {
     TArrayInsert<ARY_P>(aobj_.AJT(), items, items_count, items_start);
   }
 
   /* Copies the items into the obj_.Buffer () with some additional
   empty_elements. */
   AArray(const T* items, ISZ items_count)
-      : aobj_(TArrayBytes<ARY_P>(items_count)) {
+      : aobj_(items_count) {
     TArrayInsert<ARY_P>(aobj_.AJT(), items, items_count);
   }
 
@@ -532,15 +527,12 @@ class AArray {
   inline static ARY* Clone(Autoject& dest, const ARY* src, ISZ total_new = -1, 
                            ISZ count_start = 0, ISZ count_stop = -1) {
     _DAssert(src);
-    ISZ total = src->total,
-        count = src->count;
-    _DAssert(total >= 0);
-    _DAssert(count >= 0);
-    _DAssert(count <= total);
-    if (count_stop < 0) count_stop = count;
+    ISZ total = src->total;
+    if (total < 0) return _NilP;
+    if (count_stop < 0) count_stop = total;
     if (total_new < 0) total_new = AutojectGrowTotal(total);
-    if (total < 0 || count < 0 || count > total || count_start < 0 || 
-        count_start >= count || count_stop > count)
+    if (count_start < 0 || count_start > total ||
+        count_stop < count_start || count_stop > total)
       return _NilP;
 #ifdef _DThis
     _DROut("\nAuto-growing Stack...\nBefore:");
@@ -549,26 +541,23 @@ class AArray {
     ISZ count_new = count_stop - count_start,
         bytes_copy = count_new * sizeof(T),
         bytes      = sizeof(ARY) + total_new * sizeof(T);
-    ARY* dest_ary = TRef<ARY>(dest.ram(_NilP, bytes));
-    if (IsError(dest_ary))
-      return dest_ary;
-    *dest_ary = { total_new, count_new };
-    _DROut("\nCopying data..." <<
-      "\ncount_start:" << count_start << " count_stop:" << count_stop <<
-      "\narray_new.count: " << dest_ary->count <<
-      "\narray_new.total: " << dest_ary->total <<
-      "\nbytes: " << bytes << "\nbytes_copy: " << bytes_copy <<
-      "\nTArrayStart<ARY_P>(array): " << Hexf(TArrayStart<ARY_P>(src)));
-    ArrayCopy(TRef<void>(dest_ary, sizeof(Class)), bytes_copy,
-              TRef<void>(src, sizeof(Class)) + count_start, bytes_copy);
+    IUW* origin_new = dest.ram(_NilP, bytes);
+    if (IsError(origin_new) || !origin_new) return _NilP;
+    ARY* dest_ary = TRef<ARY>(origin_new);
+    dest.origin = origin_new;               //< Callers read growth.origin.
+    dest.ram = RAMFactoryHeap(dest.ram);    //< Now owned by the heap.
+    *dest_ary = { total_new };
+    // Like Fil-C, a fresh allocation starts zeroed: no uninitialised reads and
+    // no information left over from whatever occupied the block before.
+    ArrayFill(TRef<void>(dest_ary, sizeof(ARY)), total_new * sizeof(T), 0);
+    ArrayCopy(TRef<void>(dest_ary, sizeof(ARY)), bytes_copy,
+              TRef<void>(src, sizeof(ARY)) + count_start * sizeof(T),
+              bytes_copy);
 #ifdef _DThis
     _DROut("\nResult:");
     TArrayPrint<ROut, T, ISZ>(RefOut(), dest_ary);
 #endif
-    dest.origin = TRef<IUW>(dest_ary);
-    dest.ram = RAMFactory(dest.ram(_NilP, 0));
     dest_ary->total = total_new;
-    dest_ary->count = count_new;
     return dest_ary;
   }
 
@@ -578,22 +567,16 @@ class AArray {
     if (IsError(src)) return _NilP;
     ARY* ths = This();
     ISZ this_total = ths->total,
-        this_count = ths->count,
-        src_total = src->total,
-        src_count = src->count;
-    if (this_total <= 0 || src_total <= 0 ||
-        this_count <  0 || src_count <  0 ||
-        this_count > this_total || src_count > src_total) {
+        src_total = src->total;
+    if (this_total <= 0 || src_total <= 0)
       return TRef<ARY>(AErrorInvalidInput);
-    }
-    ISZ count_new = src_count + this_count;
-    if (count_new > this_total) {
-      Resize(count_new, count_new);
-    }
-    ARY* ths2 = This();
-    TArrayCopy<ISZ>(TArrayStart<ARY_P>(ths2), this_total,
-                    TArrayStart<ARY_P>(src), src_count);
-    return ths2;
+    ISZ total_new = this_total + src_total;
+    ARY* grown = Resize(total_new, 0, this_total);
+    if (!grown) return _NilP;
+    ArrayCopy(TRef<void>(grown, sizeof(ARY)) + this_total * sizeof(T),
+              src_total * sizeof(T),
+              TRef<void>(src, sizeof(ARY)), src_total * sizeof(T));
+    return grown;
   }
 
   /* Resizes the Array to the new total, growing if necessary. */
@@ -602,23 +585,15 @@ class AArray {
     ISZ total = ths->total;
     _DAssert(total >= 0);
     if (total_new < 0) total_new = AutojectGrowTotal(total);
-    else if (total_new <= total) {
-      ths->total = total;
-      return ths;
-    }
+    if (total_new <= total) return ths;
 
     Autoject& ajt = AJT();
     Autoject growth = { _NilP, ajt.ram };
-    Clone(growth, ths, total_new);
-    IUW* origin_new = growth.origin;
-    if (this->PtrIsValid(origin_new)) {
-      Delete(ajt);
-      ajt.origin = growth.origin;
-      ajt.ram = growth.ram;
-      return TRef<ARY>(origin_new);
-    }
-    _DAssert(false);
-    return _NilP;
+    if (!Clone(growth, ths, total_new)) return _NilP;
+    Delete(ajt);
+    ajt.origin = growth.origin;
+    ajt.ram = growth.ram;
+    return TRef<ARY>(ajt.origin);
   }
 
   /* Checks if the given index is a valid element.
@@ -628,43 +603,48 @@ class AArray {
   }
 
   /* Points to the begin element in the origin. */
-  inline T* Begin() { return TRef<T>(This(), sizeof(Class)); }
+  /* The Autobuffer header is ARY (the TArray), not AArray's `Class` template
+  parameter, so the payload offset is sizeof(ARY). */
+  inline T* Begin() { return TRef<T>(This(), sizeof(ARY)); }
 
   /* Points to the end element after the origin. */
   inline T* End() { return Begin() + Total(); }
 
   /* Gets the element at the given index.
-  @return -1 if a is nil and -2 if the index is out of bounds.
+  @return T() when the index is out of bounds (debug builds assert).
   @param index The index of the element to get. */
-  inline T Get(ISZ index) { return Begin()[index]; }
+  inline T Get(ISZ index) {
+    if (!InBounds(index)) {
+      _DAssert(false);
+      return T();
+    }
+    return Begin()[index];
+  }
 
-  /* Returns true if the given origin contains the given address.
+  /* Returns true if the given address is inside this array's payload.
   @return false upon failure. */
   inline BOL Contains(void* address) {
-    return address < TRef<void>(This()) || address >= TRef<void>(End());
+    return address >= TRef<void>(Begin()) && address < TRef<void>(End());
   }
 
   /* Resizes array to the new_total, potentially shrinking the count or growing 
   if necessary. */
-  inline ARY* Resize(ISZ total_new, ISZ count_start = 0, ISZ count_stop = 0) {
+  // NOTE: no default arguments here. This overload and Resize(ISZ) were
+  // both viable for a single argument, so every AArray::Resize call was
+  // ambiguous and did not compile. Three arguments disambiguate them.
+  inline ARY* Resize(ISZ total_new, ISZ count_start, ISZ count_stop) {
     ARY* t = This();
-    ISZ total = t->total,
-        count = t->count;
+    ISZ total = t->total;
     if (total_new < 0) total_new = AutojectGrowTotal(total);
-    if (total_new <= count) {
-      t->count = total_new;
-      return t;
-    }
+    if (total_new <= total) return t;
     Autoject growth = { _NilP, AJT().ram };
     ARY* result = Clone(growth, t, total_new, count_start, count_stop);
-    if (result) {
-      Autoject& ths = AJT();
-      ths.origin = growth.origin;
-      ths.ram = growth.ram;
-      result->count = count_stop;
-      Delete(ths);
-    }
-    return result;
+    if (!result) return _NilP;
+    Autoject& ths = AJT();
+    Delete(ths);                      //< Free the OLD buffer before swapping.
+    ths.origin = growth.origin;
+    ths.ram = growth.ram;
+    return TRef<ARY>(ths.origin);
   }
 
   /* Gets this ASCII Object. */
@@ -678,8 +658,19 @@ class AArray {
     return TArrayPrint<Printer, T, ISZ>(o, This());
   }
 
-  /* Gets a reference to the given element index. */
-  inline T& operator[](ISZ index) { return Begin()[index]; }
+  /* Gets a reference to the given element index.
+  An out-of-bounds index is clamped to a shared sink in release builds and
+  asserted in debug builds, so a bad index can never touch memory outside this
+  array. ASCIICrabs is single-threaded by design, so the sink is one element.
+  @param index The index of the element to get. */
+  inline T& operator[](ISZ index) {
+    if (!InBounds(index)) {
+      _DAssert(false);
+      static T sink = T();
+      return sink;
+    }
+    return Begin()[index];
+  }
 
   /* Gets a const reference to the given element index. */
   inline const T& operator[](ISZ index) const { return Begin()[index]; }

@@ -2,6 +2,7 @@
 #include "_Undef.h"
 //
 #include "Test.h"
+#include "ROut.h"
 //
 #define _D(code)
 #define _R(code) code
@@ -60,12 +61,12 @@
 #define _DCheckPointer(pointer, what)
 #define _DCheckRange(a, lo, hi, what)
 #define _RCheck(condition) \
-  if (!::_::Test(condition)) ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__)
+  if (!::_::Test(condition)) ::_::TestFail(__LINE__, __FUNCTION__, __FILE__)
 #define _ACompare(a, b)
 #define _DCompare(a, b)
 #define _RCompare(a, b)                           \
   if (!::_::TestEq(a, b)) {                           \
-    ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__) \
+    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__) \
   }
 #define _AAvow(a, b)                               \
   if (!::_::TestEq(a, b)) {                            \
@@ -76,19 +77,7 @@
   if (!::_::TestEq(a, b)) {                           \
     ::_::TestFail(__LINE__, __FUNCTION__, __FILE__) \
   }
-#define _RAvow(a, b)                              \
-  if (!::_::TestEq(a, b)) {                           \
-    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__) \
-  }
-#define _AAvow(a, b)                               \
-  if (!::_::TestEq(a, b)) {                            \
-    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__); \
-  }
 #define _DDisavow(a, b)
-#define _RDisavow(a, b)                              \
-  if (!::_::TestNot(a, b)) {                           \
-    ::_::TestFail(__LINE__, __FUNCTION__, __FILE__) \
-  }
 #define _RDisavow(a, b)                              \
   if (!::_::TestNot(a, b)) {                           \
     ::_::TestFail(__LINE__, __FUNCTION__, __FILE__) \
@@ -109,10 +98,7 @@
 #define _DWarn(condition)
 #define _RWarn(condition) \
   if (!condition) ::_::TestWarn(__LINE__, __FUNCTION__, __FILE__)
-#define _RReturn(value) return;
 #define _DReturn(value)
-#define _RReturn(value) \
-  { ::_::TestFunctionLine(__LINE__, __FUNCTION__, __FILE__) return; }
 #define _DReturnT(type, error) return type(error)
 #define _DReturnCPointerError(type, error) return const_cast<type*>(IUW(error))
 #define _DReturnTPointerError(type, error) return reinterpret_cast<type*>(IUW(error))

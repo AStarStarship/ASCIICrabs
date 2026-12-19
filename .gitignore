@@ -4,6 +4,7 @@
 
 # Agent Files
 Agents/
+_Agent/
 
 # CMake Files
 CMakeCache.txt
@@ -34,6 +35,7 @@ x86/
 build/
 builds/
 build[0-9]*/
+build-*/
 bld/
 [Bb]in/
 [Oo]bj/

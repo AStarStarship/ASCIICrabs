@@ -9,6 +9,9 @@ namespace _ {
 /* Lookup table of ASCII CHS pairs for 00, 01, ..., 99. */
 const IUB* BinaryLUTDecimals();
 
+/* Lookup table of packed ASCII quads for 0000, 0001, ..., 9999. */
+inline const IUC* BinaryLUTDecimals4();
+
 enum {
   UI2DigitTotal = 5,
   UI4DigitTotal = 9,

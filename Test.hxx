@@ -195,6 +195,7 @@ inline const CHC* BRK(const CHC* value, const CHR* message) {
 }
 
 BOL TestWarnFail(ISN line, const CHA* function, const CHA* file) {
+  ++TestFailures();
 #if _Seam >= _CrabsCore
   RefOut() << "\n\nFAILURE Function:" << function << " at line:" << line <<
     "\n       " << " in \"" << file << '\"';
@@ -255,6 +256,12 @@ ISN SeamResult(const CHA* result) {
   if (result) {
     #if _Seam >= _CrabsCore
     ROut("\n\nError in seam ").Print(result);
+    #endif
+    return _ApplicationExitFailure;
+  }
+  if (TestFailures() != 0) {
+    #if _Seam >= _CrabsCore
+    ROut("\n\nTest failures: ").Print(TestFailures());
     #endif
     return _ApplicationExitFailure;
   }
